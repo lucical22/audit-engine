@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit runbook</title>
+<style>
+:root{--ink:#14161a;--muted:#606877;--line:#dfe2e8;--bg:#f5f6f8;--card:#fff;
+ --ok:#2f6b45;--ok-bg:#eaf4ee;--flag:#a4442c;--flag-bg:#fbeee9;--wait:#8a6520;--wait-bg:#fbf3e2;
+ --accent:#1f4f8b;--accent-bg:#eaf0f8;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 22px;
+ display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .site{color:var(--muted);font-size:13.5px}
+header .spacer{flex:1}
+nav{display:flex;gap:2px;padding:0 22px;background:var(--card);border-bottom:1px solid var(--line);
+ position:sticky;top:53px;z-index:4;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:11px 14px;
+ font:inherit;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{max-width:960px;margin:0 auto;padding:24px 22px 80px}
+section{display:none} section.on{display:block}
+h2{font-size:19px;margin:0 0 4px} h3{font-size:15px;margin:0 0 8px}
+.lede{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 14px}
+.card.done{border-color:#bcd6c5}
+.grp{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+ font-weight:600;margin:26px 0 10px}
+label{display:block;margin:0 0 14px}
+label .q{display:block;margin-bottom:5px;font-size:14.5px}
+label .hint{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+input[type=text],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);
+ border-radius:6px;font:inherit;background:#fff}
+textarea{min-height:64px;resize:vertical}
+input[type=number]{padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;width:130px}
+.req{color:var(--flag)}
+.check{display:flex;gap:9px;align-items:flex-start;margin:0 0 9px;font-size:14.5px}
+.check input{margin-top:3px;flex:none}
+.chip{display:inline-block;padding:2px 9px;border-radius:11px;font-size:12px;font-weight:600}
+.c-ok{color:var(--ok);background:var(--ok-bg)} .c-flag{color:var(--flag);background:var(--flag-bg)}
+.c-wait{color:var(--wait);background:var(--wait-bg)} .c-acc{color:var(--accent);background:var(--accent-bg)}
+button.act{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;
+ font:inherit;font-size:14px;cursor:pointer}
+button.act:disabled{background:#c3c8d1;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+ padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.rt-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
+.rt-head h3{margin:0;flex:1}
+.rt-body{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.rt-body.hide{display:none}
+ol.steps{margin:6px 0 14px;padding-left:20px} ol.steps li{margin:0 0 6px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:38px 20px;text-align:center;
+ color:var(--muted);background:var(--card);cursor:pointer}
+.drop.hot{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ padding:0 8px 7px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.verdict{display:flex;gap:9px;align-items:baseline;margin:0 0 6px;font-size:14px}
+.verdict .d{color:var(--muted);font-size:13.5px}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 0}
+.bar i{display:block;height:100%;background:var(--accent)}
+.locked{background:var(--ok-bg);border-color:#bcd6c5}
+.warn{background:var(--wait-bg);border:1px solid #e8d9ae;border-radius:8px;padding:12px 15px;
+ margin:0 0 16px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row select{width:auto;min-width:190px}
+.row input[type=text]{flex:1;min-width:230px}
+.small{font-size:13px;color:var(--muted)}
+fieldset{border:1px solid var(--line);border-radius:7px;padding:12px 14px;margin:0 0 12px}
+legend{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 5px}
+</style></head>
+<body>
+<header>
+  <h1 id="hLabel">Audit runbook</h1>
+  <span class="site" id="hSite"></span>
+  <span class="chip c-wait" id="hLock">Evidence open</span>
+  <span class="spacer"></span>
+  <button class="ghost" id="btnImport">Import state</button>
+  <button class="ghost" id="btnExport">Export state</button>
+  <input type="file" id="fileImport" accept="application/json" hidden>
+</header>
+<nav>
+  <button data-tab="intake" class="on">Intake</button>
+  <button data-tab="routes">Routes</button>
+  <button data-tab="evidence">Evidence</button>
+  <button data-tab="manifest">Manifest</button>
+</nav>
+<main>
+  <section id="intake" class="on">
+    <h2>Interactive intake</h2>
+    <p class="lede">The intent side of every comparison. What the site is meant to do, who owns it,
+      and which inputs exist. Unanswered questions become Not assessed rows later.</p>
+    <div class="bar"><i id="intakeBar" style="width:0%"></i></div>
+    <p class="small" id="intakeCount"></p>
+    <div id="intakeForm"></div>
+  </section>
+
+  <section id="routes">
+    <h2>Route checklists</h2>
+    <p class="lede">One consent action per session. Fresh profile per run. Chrome only.
+      Two or more page loads after any choice. Export each capture as its listed name.</p>
+    <div id="routeWarn"></div>
+    <div id="routeList"></div>
+  </section>
+
+  <section id="evidence">
+    <h2>Evidence</h2>
+    <p class="lede">Captures are parsed here in your browser. Nothing is uploaded.
+      Every artifact needs your approval before the evidence set can be locked.</p>
+    <div class="drop" id="drop" data-testid="drop">
+      Drop capture files here, or click to choose
+      <div class="small" style="margin-top:6px">Named {region}_{route}_{n}.har</div>
+    </div>
+    <input type="file" id="fileHar" accept=".har,application/json" multiple hidden>
+    <div id="artifacts" style="margin-top:18px"></div>
+  </section>
+
+  <section id="manifest">
+    <h2>Evidence manifest</h2>
+    <p class="lede">The lock is the Stage B gate. Analysis runs on locked evidence only.</p>
+    <div id="lockPanel"></div>
+    <div id="manifestBody"></div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------------ seed */
+const SEED = /*__SEED_START__*/{"registry":null,"discovery":null,"label":null}/*__SEED_END__*/;
+
+/* ------------------------------------------------------- core (pure, testable) */
+const CORE = (function () {
+  const HAR_NAME = /^([A-Za-z]{2,3})_(.+)_(\d+)\.har$/;
+  const GCS = /[?&]gcs=(G1[01]{2})/;
+
+  function parseHarName(name) {
+    const m = HAR_NAME.exec(name || "");
+    if (!m) return null;
+    return { region: m[1].toUpperCase(), route: m[2], n: parseInt(m[3], 10) };
+  }
+
+  function compile(reg) {
+    const rx = p => new RegExp(p, "i");
+    return {
+      vendors: (reg.vendors || []).map(v => ({
+        id: v.id, name: v.name, category: v.category,
+        track: (v.track || []).map(rx), assets: (v.assets || []).map(rx)
+      })),
+      cmps: (reg.cmps || []).map(c => ({ id: c.id, name: c.name, detect: (c.detect || []).map(rx) })),
+      sources: (reg.sources || []).map(s => ({ id: s.id, name: s.name, detect: (s.detect || []).map(rx) }))
+    };
+  }
+
+  function classify(url, R) {
+    for (const v of R.vendors) {
+      for (const r of v.track) if (r.test(url)) return { vendor: v.id, kind: "track" };
+      for (const r of v.assets) if (r.test(url)) return { vendor: v.id, kind: "asset" };
+    }
+    return { vendor: null, kind: null };
+  }
+
+  function detectCmp(url, R) {
+    for (const c of R.cmps) for (const r of c.detect) if (r.test(url)) return c.id;
+    return null;
+  }
+
+  function isPageDoc(e) {
+    const mt = ((e.response || {}).content || {}).mimeType || "";
+    if (!mt.startsWith("text/html")) return false;
+    if ((e.request || {}).method !== "GET") return false;
+    const u = e.request.url || "";
+    return !["web-pixels", "/wpm@", ".js", ".css", "sandbox"].some(x => u.includes(x));
+  }
+
+  /* Detection and validation only. Findings and classification stay in the
+     Python analyzer so there is one source of truth for anything in a report. */
+  function analyzeHar(har, R) {
+    const entries = ((har || {}).log || {}).entries || [];
+    if (!entries.length) return { ok: false, error: "no entries" };
+    const t = entries.map(e => Date.parse(e.startedDateTime));
+    const t0 = Math.min.apply(null, t), t1 = Math.max.apply(null, t);
+    const out = { ok: true, entries: entries.length, durationMs: t1 - t0,
+                  vendors: {}, gcs: [], pages: [], cmpHits: {}, cmp: null };
+    entries.forEach((e, i) => {
+      const u = (e.request || {}).url || "";
+      const ms = t[i] - t0;
+      const c = classify(u, R);
+      if (c.vendor) {
+        const v = out.vendors[c.vendor] || (out.vendors[c.vendor] =
+          { id: c.vendor, firstSeenMs: ms, firstTrackMs: null, track: 0, asset: 0 });
+        v.firstSeenMs = Math.min(v.firstSeenMs, ms);
+        if (c.kind === "track") v.firstTrackMs = v.firstTrackMs === null ? ms : Math.min(v.firstTrackMs, ms);
+        v[c.kind] += 1;
+        const g = GCS.exec(u);
+        if (g) out.gcs.push({ ms: ms, gcs: g[1] });
+      }
+      const cm = detectCmp(u, R);
+      if (cm) out.cmpHits[cm] = (out.cmpHits[cm] || 0) + 1;
+      if (isPageDoc(e)) out.pages.push({ ms: ms });
+    });
+    const hits = Object.keys(out.cmpHits);
+    out.cmp = hits.length ? hits.reduce((a, b) => out.cmpHits[a] >= out.cmpHits[b] ? a : b) : null;
+    return out;
+  }
+
+  /* Preference order: declared > gcs > single_state. Inference is the Python
+     analyzer's job; the app asks the operator to declare instead of guessing. */
+  function timeline(a, meta) {
+    const actions = ((meta || {}).actions || []).slice().sort((x, y) => x.ms - y.ms);
+    if (actions.length) {
+      const w = [];
+      let cur = (meta.initial_state || "unknown"), start = 0;
+      actions.forEach(act => {
+        w.push({ state: cur, startMs: start, endMs: act.ms });
+        cur = act.scope || "denied"; start = act.ms;
+      });
+      w.push({ state: cur, startMs: start, endMs: a.durationMs + 1 });
+      return { source: "declared", windows: w };
+    }
+    const states = [];
+    a.gcs.forEach(m => { if (!states.length || states[states.length - 1].gcs !== m.gcs) states.push(m); });
+    if (states.length > 1) {
+      const w = [];
+      states.forEach((s, i) => w.push({ state: s.gcs, startMs: i ? s.ms : 0,
+        endMs: i + 1 < states.length ? states[i + 1].ms : a.durationMs + 1 }));
+      return { source: "gcs", windows: w };
+    }
+    return { source: "single_state",
+             windows: [{ state: a.gcs.length ? a.gcs[0].gcs : "unknown", startMs: 0, endMs: a.durationMs }] };
+  }
+
+  const DENIED = ["G100", "G101", "denied", "denied_full", "denied_partial", "denied_inferred"];
+
+  function validate(a, meta, filename, expectRoute) {
+    const v = [];
+    const add = (id, ok, detail) => v.push({ id: id, ok: !!ok, detail: detail });
+    if (!a.ok) { add("har_parse", false, a.error || "unreadable"); return v; }
+    add("har_parse", true, a.entries + " entries, " + (a.durationMs / 1000).toFixed(1) + "s window");
+
+    const n = parseHarName(filename);
+    if (!n) add("file_name", false, "expected {region}_{route}_{n}.har");
+    else if (expectRoute && n.route !== expectRoute)
+      add("file_name", false, "named for route " + n.route + ", attached to " + expectRoute);
+    else add("file_name", true, n.region + " / " + n.route + " / run " + n.n);
+
+    add("consent_signal_present", a.gcs.length > 0, a.gcs.length + " consent-bearing requests");
+
+    const tl = timeline(a, meta);
+    const transitions = Math.max(0, tl.windows.length - 1);
+    add("single_consent_transition", transitions <= 1,
+        transitions + " transitions" + (transitions > 1 ? " (pogo-stick: re-run this route)" : ""));
+    add("consent_timeline_source", tl.source === "declared" || tl.source === "gcs",
+        tl.source + (tl.source === "declared" || tl.source === "gcs" ? ""
+                     : " (declare the action time on the route card, then re-add this capture)"));
+
+    const denied = tl.windows.filter(w => DENIED.indexOf(w.state) >= 0);
+    if (denied.length) {
+      const last = denied[denied.length - 1];
+      const loads = a.pages.filter(p => p.ms >= last.startMs && p.ms < last.endMs).length;
+      add("post_choice_page_loads", loads >= 2, loads + " page loads after the final decline");
+    }
+    add("cmp_detected", !!a.cmp, a.cmp || "no consent platform traffic seen");
+    return v;
+  }
+
+  return { parseHarName, compile, classify, detectCmp, analyzeHar, timeline, validate, DENIED };
+})();
+if (typeof module !== "undefined") module.exports = CORE;
+
+/* ------------------------------------------------------------- intake spec */
+const INTAKE = [
+  { grp: "Engagement", qs: [
+    { id: "label", q: "Engagement label", type: "text", req: true,
+      hint: "Short slug used for file names" },
+    { id: "site", q: "Site URL", type: "text", req: true },
+    { id: "regions", q: "Regions to capture", type: "checks", req: true,
+      opts: ["US", "EU", "CA", "UK", "AU"] },
+  ]},
+  { grp: "Business context", qs: [
+    { id: "business_model", q: "Primary business model", type: "select", req: true,
+      opts: ["ecommerce", "lead generation", "content", "subscription", "marketplace", "other"] },
+    { id: "checkout_platform", q: "Checkout platform", type: "text",
+      when: s => s.business_model === "ecommerce" },
+    { id: "primary_conversions", q: "Conversions that matter", type: "textarea", req: true },
+    { id: "kpis", q: "Business KPIs these feed", type: "textarea" },
+    { id: "paid_media", q: "Is paid media running?", type: "select", req: true, opts: ["yes", "no"] },
+    { id: "paid_platforms", q: "Which platforms", type: "text", when: s => s.paid_media === "yes" },
+    { id: "attribution_use", q: "How is attribution used to make decisions?", type: "textarea",
+      when: s => s.paid_media === "yes" },
+    { id: "known_concerns", q: "Known data quality concerns", type: "textarea" },
+    { id: "upcoming_changes", q: "Planned redesigns, migrations or launches", type: "textarea" },
+  ]},
+  { grp: "Consent intent", qs: [
+    { id: "consent_intent_us", q: "Intended behaviour before a choice, US", type: "select", req: true,
+      hint: "What should happen on landing, before the visitor touches the banner",
+      opts: ["opt-out (track until refused)", "opt-in (hold until accepted)", "no gating", "unsure"],
+      when: s => (s.regions || []).indexOf("US") >= 0 },
+    { id: "consent_intent_eu", q: "Intended behaviour before a choice, EU", type: "select", req: true,
+      opts: ["opt-in (hold until accepted)", "opt-out (track until refused)", "no gating", "unsure"],
+      when: s => (s.regions || []).indexOf("EU") >= 0 },
+    { id: "consent_intent_ca", q: "Intended behaviour before a choice, CA", type: "select", req: true,
+      opts: ["opt-out (track until refused)", "opt-in (hold until accepted)", "no gating", "unsure"],
+      when: s => (s.regions || []).indexOf("CA") >= 0 },
+    { id: "cmp_vendor", q: "Consent platform in use", type: "text" },
+    { id: "expected_gated", q: "Which tools are meant to wait for a choice?", type: "textarea",
+      req: true, hint: "The intent side of the comparison. Name them, or say unsure." },
+    { id: "owner_consent", q: "Who owns consent?", type: "text", req: true },
+  ]},
+  { grp: "Operating context", qs: [
+    { id: "owner_analytics", q: "Who owns analytics?", type: "text", req: true },
+    { id: "owner_tags", q: "Who owns tag management?", type: "text", req: true },
+    { id: "owner_site", q: "Who owns the website or application?", type: "text", req: true },
+    { id: "owner_warehouse", q: "Who owns the warehouse?", type: "text" },
+    { id: "agencies", q: "Which agencies or vendors can change measurement?", type: "textarea" },
+    { id: "qa_process", q: "Current QA and release process", type: "textarea" },
+    { id: "docs_location", q: "Where do tracking plans and documentation live?", type: "text" },
+  ]},
+  { grp: "Inputs available", qs: [
+    { id: "have", q: "Which of these exist for this engagement?", type: "checks", req: true,
+      hint: "Everything left unticked becomes a Not assessed row on the coverage matrix",
+      opts: ["cmp_config", "tag_manager_export", "measurement_plan", "platform_specs",
+             "orders_csv", "platform_report_csv", "utm_taxonomy", "ga4_csv", "campaign_link_crawl"] },
+    { id: "test_payment", q: "Is a test payment method available?", type: "select", req: true,
+      opts: ["yes", "no"], hint: "Without one the purchase route needs a manual backfill" },
+    { id: "region_exits", q: "Which regions can be captured from a real exit point?", type: "text",
+      req: true },
+  ]},
+];
+
+/* --------------------------------------------------------------- route steps */
+const GATES = [
+  "Fresh browser profile, no stored consent state",
+  "Correct region exit point confirmed",
+  "Chrome, with the network log open and preserved",
+  "Recording started before the first page load",
+];
+const RETURN_GATE = "Same profile as the previous run, consent state retained";
+
+function routeSteps(r) {
+  const k = r.kind || "baseline";
+  const conv = "add to cart";
+  const steps = {
+    baseline: ["Land on the start URL.", "Do not touch the consent banner.",
+               "Load at least two more pages.", "Read the consent state at each step."],
+    accept: ["Land on the start URL.", "Click the accept control once. Record its exact text below.",
+             "Load at least two more pages.", "Read the consent state after the choice."],
+    decline: ["Land on the start URL.", "Click the decline control once. Record its exact text below.",
+              "Load at least two more pages.", "Read the consent state after the choice."],
+    browse: ["Make the consent choice this route depends on.",
+             "Browse a listing and a product page.", "Complete " + conv + ".",
+             "Read the consent state at each step."],
+    preferences: ["Land on the start URL.", "Open the preferences widget.",
+                  "Record every control you find, with its exact text.",
+                  "Leave without making a choice."],
+    purchase: ["Make the consent choice, or run the baseline path.",
+               "Complete a purchase through to the confirmation page.",
+               "Record the order reference."],
+    return_visit: ["Reopen with the stored consent choice.", "Do not touch the banner.",
+                   "Load at least two pages."],
+    cmp_blocked: ["Block the consent platform host in the network tool.",
+                  "Land on the start URL.", "Load at least two more pages.",
+                  "Record whether the banner appears at all."],
+  }[k] || ["Land on the start URL.", "Follow the route description.",
+           "Load at least two more pages."];
+  return steps;
+}
+const VERIFY = [
+  "One consent action only in this session",
+  "Two or more page loads after any choice",
+  "Consent state read and noted at every step",
+];
+
+/* ------------------------------------------------------------------- state */
+const DEFAULT_ROUTES = [
+  { id: "US_baseline", region: "US", route: "baseline", kind: "baseline",
+    description: "Land and browse with no consent interaction", requires: [],
+    status: "proposed", har_name: "US_baseline_1" },
+];
+let S = null;
+
+function blank() {
+  const disc = SEED.discovery || null;
+  const routes = (disc && disc.proposed_routes) ? disc.proposed_routes : DEFAULT_ROUTES;
+  return {
+    version: 1,
+    label: (SEED.label || (disc && disc.label) || "engagement"),
+    site: disc ? (disc.final_url || disc.start_url || "") : "",
+    created_at: new Date().toISOString(),
+    intake: {},
+    routes: routes.reduce((acc, r) => {
+      acc[r.id] = { gates: {}, steps: {}, verify: {}, done: false, notes: "",
+                    button_text: "", action_ms: "", initial_state: "", scope: "" };
+      return acc;
+    }, {}),
+    routeDefs: routes,
+    artifacts: [],
+    lock: { locked: false, at: null, by: null },
+  };
+}
+
+const KEY = () => "audit-runbook:" + (SEED.label || (SEED.discovery && SEED.discovery.label) || "default");
+function save() { try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch (e) {} }
+function load() {
+  try { const raw = localStorage.getItem(KEY()); if (raw) return JSON.parse(raw); } catch (e) {}
+  return null;
+}
+
+/* --------------------------------------------------------------------- ui */
+const $ = sel => document.querySelector(sel);
+const el = (tag, attrs, kids) => {
+  const n = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(k => {
+    if (attrs[k] === null || attrs[k] === undefined) return;
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "html") n.innerHTML = attrs[k];
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), attrs[k]);
+    else n.setAttribute(k, attrs[k]);
+  });
+  (kids || []).forEach(c => c && n.appendChild(c));
+  return n;
+};
+const ro = () => S.lock.locked;
+
+function visibleQs() {
+  const out = [];
+  INTAKE.forEach(g => g.qs.forEach(q => { if (!q.when || q.when(S.intake)) out.push(q); }));
+  return out;
+}
+function answered(q) {
+  const v = S.intake[q.id];
+  if (q.type === "checks") return Array.isArray(v) && v.length > 0;
+  return v !== undefined && v !== null && String(v).trim() !== "";
+}
+
+function renderIntake() {
+  const form = $("#intakeForm"); form.innerHTML = "";
+  INTAKE.forEach(g => {
+    const qs = g.qs.filter(q => !q.when || q.when(S.intake));
+    if (!qs.length) return;
+    form.appendChild(el("div", { class: "grp", text: g.grp }));
+    const card = el("div", { class: "card" });
+    qs.forEach(q => card.appendChild(field(q)));
+    form.appendChild(card);
+  });
+  const vis = visibleQs(), req = vis.filter(q => q.req);
+  const doneReq = req.filter(answered).length;
+  $("#intakeBar").style.width = (req.length ? (doneReq / req.length * 100) : 0) + "%";
+  $("#intakeCount").textContent =
+    doneReq + " of " + req.length + " required answers, " +
+    vis.filter(answered).length + " of " + vis.length + " total";
+  $("#hLabel").textContent = S.label || "Audit runbook";
+  $("#hSite").textContent = S.site || "";
+}
+
+function field(q) {
+  const wrap = el("label", {});
+  wrap.appendChild(el("span", { class: "q",
+    html: q.q + (q.req ? ' <span class="req">*</span>' : "") }));
+  if (q.hint) wrap.appendChild(el("span", { class: "hint", text: q.hint }));
+  const set = v => { S.intake[q.id] = v; save(); renderIntake(); renderRoutes(); };
+  if (q.type === "select") {
+    const s = el("select", { "data-q": q.id, disabled: ro() ? "" : null,
+      onchange: e => set(e.target.value) });
+    s.appendChild(el("option", { value: "", text: "..." }));
+    q.opts.forEach(o => s.appendChild(el("option", { value: o, text: o,
+      selected: S.intake[q.id] === o ? "" : null })));
+    wrap.appendChild(s);
+  } else if (q.type === "checks") {
+    const cur = S.intake[q.id] || [];
+    q.opts.forEach(o => {
+      const cb = el("input", { type: "checkbox", "data-q": q.id, "data-opt": o,
+        disabled: ro() ? "" : null, checked: cur.indexOf(o) >= 0 ? "" : null,
+        onchange: e => {
+          const next = (S.intake[q.id] || []).slice();
+          const i = next.indexOf(o);
+          if (e.target.checked && i < 0) next.push(o); else if (!e.target.checked && i >= 0) next.splice(i, 1);
+          set(next);
+        }});
+      wrap.appendChild(el("span", { class: "check" }, [cb, el("span", { text: o })]));
+    });
+  } else if (q.type === "textarea") {
+    wrap.appendChild(el("textarea", { "data-q": q.id, disabled: ro() ? "" : null,
+      onchange: e => set(e.target.value), text: S.intake[q.id] || "" }));
+  } else {
+    const i = el("input", { type: "text", "data-q": q.id, disabled: ro() ? "" : null,
+      onchange: e => set(e.target.value) });
+    i.value = S.intake[q.id] || "";
+    wrap.appendChild(i);
+  }
+  return wrap;
+}
+
+function renderRoutes() {
+  const warn = $("#routeWarn"); warn.innerHTML = "";
+  const req = visibleQs().filter(q => q.req), missing = req.filter(q => !answered(q));
+  if (missing.length) warn.appendChild(el("div", { class: "warn",
+    text: missing.length + " required intake answers are still open. Captures can run, but "
+          + "intent is missing until they are answered." }));
+
+  const regions = S.intake.regions || null;
+  const list = $("#routeList"); list.innerHTML = "";
+  S.routeDefs.forEach(r => {
+    if (regions && regions.length && r.region && regions.indexOf(r.region) < 0) return;
+    if (r.route === "purchase" && S.intake.test_payment === "no") r = Object.assign({}, r,
+      { note: "No test payment method. Backfill this route with a manual run." });
+    list.appendChild(routeCard(r));
+  });
+}
+
+function routeCard(r) {
+  const st = S.routes[r.id] || (S.routes[r.id] = { gates: {}, steps: {}, verify: {}, done: false,
+    notes: "", button_text: "", action_ms: "", initial_state: "", scope: "" });
+  const gates = GATES.concat(r.kind === "return_visit" ? [RETURN_GATE] : []);
+  const gatesOk = gates.every((_, i) => st.gates[i]);
+  const has = S.artifacts.some(a => a.route_id === r.id);
+
+  const card = el("div", { class: "card" + (st.done ? " done" : "") });
+  const body = el("div", { class: "rt-body hide" });
+  const head = el("div", { class: "rt-head", onclick: () => body.classList.toggle("hide") }, [
+    el("h3", { text: r.id }),
+    el("span", { class: "chip " + (st.done ? "c-ok" : has ? "c-acc" : "c-wait"),
+                 text: st.done ? "Done" : has ? "Captured" : "Not run" }),
+    r.status === "conditional" ? el("span", { class: "chip c-wait", text: "conditional" }) : null,
+    el("span", { class: "small", text: r.description || "" }),
+  ]);
+  card.appendChild(head);
+
+  if (r.note) body.appendChild(el("div", { class: "warn", text: r.note }));
+  if ((r.requires || []).length) body.appendChild(el("div", { class: "warn",
+    text: "Requires: " + r.requires.join(", ") }));
+  if (r.note === undefined && r.status === "needs_capture_enumeration")
+    body.appendChild(el("div", { class: "warn",
+      text: "The consent controls were not visible in the page source. Enumerate them on this run "
+            + "and record the exact text below." }));
+
+  const fs1 = el("fieldset", {}, [el("legend", { text: "Before you start" })]);
+  gates.forEach((g, i) => fs1.appendChild(el("span", { class: "check" }, [
+    el("input", { type: "checkbox", "data-gate": r.id + ":" + i, disabled: ro() ? "" : null,
+      checked: st.gates[i] ? "" : null,
+      onchange: e => { st.gates[i] = e.target.checked; save(); renderRoutes(); } }),
+    el("span", { text: g })])));
+  body.appendChild(fs1);
+
+  const fs2 = el("fieldset", {}, [el("legend", { text: "Run" })]);
+  if (!gatesOk) fs2.appendChild(el("p", { class: "small",
+    text: "Tick every pre-run gate before starting the capture." }));
+  const ol = el("ol", { class: "steps" });
+  routeSteps(r).forEach(s => ol.appendChild(el("li", { text: s })));
+  fs2.appendChild(ol);
+  body.appendChild(fs2);
+
+  const fs3 = el("fieldset", {}, [el("legend", { text: "Verify before export" })]);
+  VERIFY.forEach((v, i) => fs3.appendChild(el("span", { class: "check" }, [
+    el("input", { type: "checkbox", disabled: ro() ? "" : null, checked: st.verify[i] ? "" : null,
+      onchange: e => { st.verify[i] = e.target.checked; save(); renderRoutes(); } }),
+    el("span", { text: v })])));
+  body.appendChild(fs3);
+
+  const fs4 = el("fieldset", {}, [el("legend", { text: "Capture and record" })]);
+  fs4.appendChild(el("p", { class: "small", text: "Export the network log as " +
+    (r.har_name || (r.region + "_" + r.route + "_1")) + ".har" }));
+  const bt = el("input", { type: "text", placeholder: "Exact button text clicked",
+    disabled: ro() ? "" : null, onchange: e => { st.button_text = e.target.value; save(); } });
+  bt.value = st.button_text || "";
+  const ms = el("input", { type: "number", placeholder: "Action at ms",
+    disabled: ro() ? "" : null, onchange: e => { st.action_ms = e.target.value; save(); } });
+  ms.value = st.action_ms || "";
+  const sc = el("select", { disabled: ro() ? "" : null,
+    onchange: e => { st.scope = e.target.value; save(); } });
+  ["", "G111", "denied_partial", "denied_full", "denied"].forEach(o =>
+    sc.appendChild(el("option", { value: o, text: o || "resulting state...",
+      selected: st.scope === o ? "" : null })));
+  const ist = el("select", { disabled: ro() ? "" : null,
+    onchange: e => { st.initial_state = e.target.value; save(); } });
+  ["", "granted_default", "no_consent_banner_showing", "unknown"].forEach(o =>
+    ist.appendChild(el("option", { value: o, text: o || "state on landing...",
+      selected: st.initial_state === o ? "" : null })));
+  fs4.appendChild(el("div", { class: "row" }, [bt]));
+  fs4.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [ist, ms, sc]));
+  fs4.appendChild(el("p", { class: "small",
+    text: "These write the route sidecar the analyzer reads. Declared times beat every other signal." }));
+  body.appendChild(fs4);
+
+  body.appendChild(el("span", { class: "check" }, [
+    el("input", { type: "checkbox", "data-done": r.id, disabled: ro() ? "" : null,
+      checked: st.done ? "" : null,
+      onchange: e => { st.done = e.target.checked; save(); renderRoutes(); } }),
+    el("span", { text: "Route complete" })]));
+  card.appendChild(body);
+  return card;
+}
+
+/* ------------------------------------------------------------- evidence */
+const REG = SEED.registry ? CORE.compile(SEED.registry) : null;
+
+function metaForRoute(routeId) {
+  const st = S.routes[routeId];
+  if (!st) return {};
+  const m = { initial_state: st.initial_state || "unknown", actions: [] };
+  if (st.action_ms !== "" && st.action_ms !== null && st.action_ms !== undefined)
+    m.actions.push({ ms: Number(st.action_ms), control: st.button_text || "unnamed",
+                     scope: st.scope || "denied" });
+  return m;
+}
+
+function ingest(file, text) {
+  let har = null, err = null;
+  try { har = JSON.parse(text); } catch (e) { err = "not readable as a capture file"; }
+  const named = CORE.parseHarName(file.name);
+  const routeId = named ? (named.region + "_" + named.route) : null;
+  const known = routeId && S.routes[routeId] ? routeId : null;
+  const meta = known ? metaForRoute(known) : {};
+  const a = err ? { ok: false, error: err } : (REG ? CORE.analyzeHar(har, REG) : { ok: false, error: "no registry" });
+  const verdicts = CORE.validate(a, meta, file.name, named ? named.route : null);
+  S.artifacts.push({
+    name: file.name, bytes: file.size, route_id: known, region: named ? named.region : null,
+    added_at: new Date().toISOString(), approved: false, verdicts: verdicts,
+    summary: a.ok ? { entries: a.entries, durationMs: a.durationMs, cmp: a.cmp,
+                      vendors: Object.keys(a.vendors).length,
+                      pages: a.pages.length } : null,
+    meta: meta,
+  });
+  save(); renderArtifacts(); renderManifest();
+}
+
+function renderArtifacts() {
+  const box = $("#artifacts"); box.innerHTML = "";
+  if (!S.artifacts.length) {
+    box.appendChild(el("p", { class: "small", text: "No captures yet." })); return;
+  }
+  S.artifacts.forEach((art, idx) => {
+    const flags = art.verdicts.filter(v => !v.ok).length;
+    const card = el("div", { class: "card" + (art.approved ? " done" : "") });
+    card.appendChild(el("div", { class: "rt-head" }, [
+      el("h3", { text: art.name }),
+      el("span", { class: "chip " + (flags ? "c-flag" : "c-ok"),
+                   text: flags ? flags + " flagged" : "all checks pass" }),
+      art.approved ? el("span", { class: "chip c-ok", text: "Approved" }) : null,
+    ]));
+    if (art.summary) card.appendChild(el("p", { class: "small",
+      text: art.summary.entries + " entries, " + (art.summary.durationMs / 1000).toFixed(1)
+            + "s, " + art.summary.vendors + " vendors, " + art.summary.pages
+            + " page loads, consent platform: " + (art.summary.cmp || "none seen") }));
+    const vs = el("div", { style: "margin-top:12px" });
+    art.verdicts.forEach(v => vs.appendChild(el("div", { class: "verdict" }, [
+      el("span", { class: "chip " + (v.ok ? "c-ok" : "c-flag"), text: v.ok ? "ok" : "flag" }),
+      el("span", { text: v.id }), el("span", { class: "d", text: v.detail })])));
+    card.appendChild(vs);
+    card.appendChild(el("div", { class: "row", style: "margin-top:14px" }, [
+      el("span", { class: "check" }, [
+        el("input", { type: "checkbox", "data-approve": idx, disabled: ro() ? "" : null,
+          checked: art.approved ? "" : null,
+          onchange: e => { art.approved = e.target.checked; save(); renderArtifacts(); renderManifest(); } }),
+        el("span", { text: "I have reviewed this capture and approve it as evidence" })]),
+    ]));
+    card.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [
+      el("button", { class: "ghost", text: "Download route sidecar",
+        onclick: () => download(art.name.replace(/\.har$/, "") + ".route.json",
+                                JSON.stringify(art.meta, null, 1)) }),
+      ro() ? null : el("button", { class: "ghost", text: "Remove",
+        onclick: () => { S.artifacts.splice(idx, 1); save(); renderArtifacts(); renderManifest(); } }),
+    ]));
+    box.appendChild(card);
+  });
+}
+
+/* -------------------------------------------------------------- manifest */
+function renderManifest() {
+  const total = S.artifacts.length;
+  const approved = S.artifacts.filter(a => a.approved).length;
+  const canLock = total > 0 && approved === total && !S.lock.locked;
+
+  const p = $("#lockPanel"); p.innerHTML = "";
+  const card = el("div", { class: "card" + (S.lock.locked ? " locked" : "") });
+  if (S.lock.locked) {
+    card.appendChild(el("h3", { text: "Evidence locked" }));
+    card.appendChild(el("p", { class: "small",
+      text: "Locked by " + S.lock.by + " on " + S.lock.at + ". Analysis may run." }));
+    card.appendChild(el("button", { class: "ghost", text: "Unlock and reopen",
+      onclick: () => { if (confirm("Unlocking reopens the evidence set. Any analysis already run "
+        + "is no longer backed by a locked set. Continue?")) {
+        S.lock = { locked: false, at: null, by: null }; save(); renderAll(); } } }));
+  } else {
+    card.appendChild(el("h3", { text: "Evidence open" }));
+    card.appendChild(el("p", { class: "small",
+      text: approved + " of " + total + " captures approved. Every capture must be approved "
+            + "before the set can be locked." }));
+    const who = el("input", { type: "text", placeholder: "Your name", id: "lockBy" });
+    card.appendChild(el("div", { class: "row" }, [who,
+      el("button", { class: "act", "data-testid": "lock", disabled: canLock ? null : "",
+        text: "Lock evidence set",
+        onclick: () => {
+          const by = ($("#lockBy").value || "").trim();
+          if (!by) { alert("Record who is locking the set."); return; }
+          S.lock = { locked: true, at: new Date().toISOString(), by: by };
+          save(); renderAll();
+        }})]));
+  }
+  p.appendChild(card);
+
+  const b = $("#manifestBody"); b.innerHTML = "";
+  const t = el("table", {}, [el("thead", {}, [el("tr", {}, [
+    el("th", { text: "Capture" }), el("th", { text: "Route" }), el("th", { text: "Checks" }),
+    el("th", { text: "Approved" })])])]);
+  const tb = el("tbody", {});
+  S.artifacts.forEach(a => {
+    const flags = a.verdicts.filter(v => !v.ok).length;
+    tb.appendChild(el("tr", {}, [
+      el("td", { text: a.name }), el("td", { text: a.route_id || "unmatched" }),
+      el("td", { text: flags ? flags + " flagged" : "pass" }),
+      el("td", { text: a.approved ? "yes" : "no" })]));
+  });
+  t.appendChild(tb); b.appendChild(t);
+
+  b.appendChild(el("div", { class: "row", style: "margin-top:16px" }, [
+    el("button", { class: "act", "data-testid": "export-manifest", text: "Export manifest",
+      onclick: () => download(S.label + "_manifest.json", JSON.stringify(manifest(), null, 1)) }),
+    el("span", { class: "small",
+      text: "Feed this to dataset.py with --manifest to carry intake and the lock into the matrix." }),
+  ]));
+
+  $("#hLock").textContent = S.lock.locked ? "Evidence locked" : "Evidence open";
+  $("#hLock").className = "chip " + (S.lock.locked ? "c-ok" : "c-wait");
+}
+
+function manifest() {
+  return {
+    label: S.label, site: S.site || S.intake.site || "",
+    generated_at: new Date().toISOString(),
+    intake: S.intake,
+    have: (S.intake.have || []).concat(S.intake.expected_gated ? ["intake_intent"] : []),
+    routes: S.routeDefs.map(r => ({ id: r.id, region: r.region, route: r.route,
+      done: !!(S.routes[r.id] || {}).done,
+      button_text: (S.routes[r.id] || {}).button_text || "",
+      meta: metaForRoute(r.id) })),
+    artifacts: S.artifacts.map(a => ({ name: a.name, route_id: a.route_id, region: a.region,
+      approved: a.approved, added_at: a.added_at,
+      flags: a.verdicts.filter(v => !v.ok).map(v => v.id), meta: a.meta })),
+    lock: S.lock,
+  };
+}
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = el("a", { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ------------------------------------------------------------------ wiring */
+function renderAll() { renderIntake(); renderRoutes(); renderArtifacts(); renderManifest(); }
+
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll("main section").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); document.getElementById(b.dataset.tab).classList.add("on");
+}));
+
+const drop = $("#drop"), fileHar = $("#fileHar");
+drop.addEventListener("click", () => { if (!ro()) fileHar.click(); });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); if (!ro()) drop.classList.add("hot"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.remove("hot"); }));
+drop.addEventListener("drop", e => { if (!ro()) readFiles(e.dataTransfer.files); });
+fileHar.addEventListener("change", e => { readFiles(e.target.files); e.target.value = ""; });
+function readFiles(files) {
+  Array.prototype.forEach.call(files, f => {
+    const r = new FileReader();
+    r.onload = () => ingest(f, r.result);
+    r.readAsText(f);
+  });
+}
+
+$("#btnExport").addEventListener("click", () => download(S.label + "_runbook_state.json",
+  JSON.stringify(S, null, 1)));
+$("#btnImport").addEventListener("click", () => $("#fileImport").click());
+$("#fileImport").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { S = JSON.parse(r.result); save(); renderAll(); }
+                     catch (err) { alert("That file is not a runbook state export."); } };
+  r.readAsText(f); e.target.value = "";
+});
+
+S = load() || blank();
+if (!S.routeDefs) S = blank();
+renderAll();
+</script>
+</body></html>

@@ -1,8 +1,9 @@
 # Audit Engine v1
 
-Build items 1 through 3 of the v1 spec: the gate to first outreach.
+Build items 1 through 4 of the v1 spec.
 
     discovery.py    crawl a site           ->  discovery.json
+    runbook.py      build the operator app ->  runbook.html
     audit_engine.py analyze a capture      ->  analysis.json
     dataset.py      merge into one dataset ->  dataset.json
     render.py       render the teaser      ->  teaser.html
@@ -99,6 +100,45 @@ gate, and discovery locks nothing.
     --regions      default US,EU,CA
     --ignore-robots
 
+## Runbook app (item 4)
+
+    python3 runbook.py build --discovery discovery/acme/discovery.json --label acme
+
+Writes runbook/acme.html: one self-contained file with the shared registry and
+the proposed routes inlined. Open it from disk. No server, no network, no
+dependencies.
+
+Four tabs:
+
+    Intake     the standard checklist, with follow-ups that appear based on the
+               answers. Regions drive which consent intent questions are asked,
+               an ecommerce answer asks about checkout, paid media asks about
+               platforms. The ticked input list becomes the coverage matrix
+    Routes     one card per proposed route: pre-run gates, numbered actions,
+               verification prompts, and the fields that write the route sidecar
+               (exact button text, action time, resulting scope)
+    Evidence   drop captures in. They are parsed in your browser and never
+               uploaded. Each one gets the stage B verdicts and an approval
+    Manifest   the lock, plus the export that carries intake, routes, artifacts
+               and the lock into the rest of the pipeline
+
+Captures never leave the machine, so this is where real client HARs can be
+validated without moving them anywhere.
+
+The lock is the Stage B gate and it is enforced in code on both sides. Every
+artifact needs an explicit approval before the set can be locked, the lock
+records who and when, and locking freezes the app. On the Python side:
+
+    python3 dataset.py build --manifest datasets/acme_manifest.json \
+        --discovery discovery/acme/discovery.json \
+        --analysis analysis/EU_banner_reject_all_1/analysis.json
+
+refuses outright if the manifest reports an open evidence set.
+
+The app's JavaScript does detection and validation verdicts only. Findings and
+classification stay in the Python analyzer, so a report never has two sources of
+truth. Both read vendor_registry.json.
+
 ## Coverage matrix and teaser scorecard (item 3)
 
     python3 dataset.py build --discovery discovery/acme/discovery.json \
@@ -141,6 +181,8 @@ Output is one printable file, no scripts and no external assets.
     discovery.py            discovery crawl (item 2, done)
     dataset.py              coverage matrix + dataset build (item 3, done)
     render.py               teaser scorecard render (item 3, done)
+    runbook.html            operator app template (item 4, done)
+    runbook.py              app builder, inlines registry + discovery
     vendor_registry.json    shared vendor/CMP/source pattern library
     stack_registry.json     shared platform/tag-manager/page-role/consent-control library
     SPEC.md                 v1 spec, source of truth for scope
@@ -149,6 +191,7 @@ Output is one printable file, no scripts and no external assets.
     tests/test_discovery.py discovery tests (31, synthetic pages, no network)
     tests/test_dataset.py   coverage and dataset tests (22, synthetic captures)
     tests/test_render.py    render, gate and language tests (18)
+    tests/test_runbook.py   app build, core JS under node, browser end to end (22)
     tests/synthetic.py      synthetic HAR builder for plumbing tests
     fixtures/               local-only HARs + route sidecars (gitignored)
     examples/               sample output
@@ -157,13 +200,18 @@ Output is one printable file, no scripts and no external assets.
 
     python3 -m unittest discover -s tests -t .
 
-71 tests, 2 skipped. Everything except test_fixtures.py runs anywhere: injected
+93 tests, 2 skipped. Everything except test_fixtures.py runs anywhere: injected
 fetches over hand-written HTML and hand-built captures, no network and no client
 data. test_fixtures.py skips wholesale unless the operator's HARs are present in
 fixtures/, so read the skip count before calling a run green. Synthetic captures
 exercise plumbing only. The locked seed-engagement numbers live in
 test_fixtures.py and nowhere else.
 
+The runbook tests run the app's parsing logic under node and drive the whole app
+in Chromium: intake follow-ups, region filtering, dropping a capture, the
+approval gate, the lock, and the manifest export. Both layers skip when node or
+Chromium is absent.
+
 ## Next (per spec build order)
 
-4. Runbook app  5. Module analyzers  6. Report shells
+5. Module analyzers  6. Report shells

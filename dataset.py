@@ -24,6 +24,10 @@ from audit_engine import VENDORS  # noqa: E402
 
 TAG_MANAGER_IDS = {v["id"] for v in VENDORS if v["category"] == "tag_manager"}
 
+class EvidenceNotLocked(Exception):
+    """Stage B. No analysis runs on an evidence set the operator has not locked."""
+
+
 STATUS_ISSUE = "Issue"
 STATUS_LIMITATION = "Limitation"
 STATUS_WORKING = "Working"
@@ -287,6 +291,17 @@ def build_dataset(discovery=None, analyses=None, have=None, label=None, site=Non
     }
 
 
+def read_manifest(path):
+    """Load a runbook manifest. Refuses an unlocked evidence set."""
+    with open(path) as f:
+        m = json.load(f)
+    if not (m.get("lock") or {}).get("locked"):
+        raise EvidenceNotLocked(
+            f"{path} reports an open evidence set. Approve every capture and lock the set in "
+            "the runbook app before analysis.")
+    return m
+
+
 def summarize(d):
     L = [f"== dataset :: {d['label']} :: {d['site']} ==",
          f"scope {d['scope']}, evidence: discovery={d['evidence']['discovery']} "
@@ -322,6 +337,8 @@ def main():
     b.add_argument("--analysis", action="append", default=[])
     b.add_argument("--have", default="", help="comma-separated client inputs present, "
                                               "e.g. orders_csv,platform_report_csv")
+    b.add_argument("--manifest", default=None,
+                   help="runbook manifest: carries intake, the input list and the evidence lock")
     b.add_argument("--label", default=None)
     b.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -329,13 +346,24 @@ def main():
     discovery = json.load(open(args.discovery)) if args.discovery else None
     analyses = [json.load(open(p)) for p in args.analysis]
     have = [h.strip() for h in args.have.split(",") if h.strip()]
-    d = build_dataset(discovery, analyses, have, args.label)
+    label, site = args.label, None
+    if args.manifest:
+        try:
+            m = read_manifest(args.manifest)
+        except EvidenceNotLocked as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 2
+        have += [h for h in m.get("have") or [] if h not in have]
+        label = label or m.get("label")
+        site = m.get("site") or None
+    d = build_dataset(discovery, analyses, have, label, site)
     out = args.out or os.path.join(HERE, "datasets", f"{d['label']}.json")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     json.dump(d, open(out, "w"), indent=1)
     print(summarize(d))
     print(f"\nwrote {out}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

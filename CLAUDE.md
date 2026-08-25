@@ -44,13 +44,31 @@ internal (everything) and client (scrubbed).
    (discovery.py, stack_registry.json)
 3. DONE coverage matrix + teaser scorecard render  <- gate to first outreach
    (dataset.py, render.py)
-4. Runbook HTML app (interactive intake, route checklists, drop-zone validation)
+4. DONE runbook HTML app (runbook.html + runbook.py builder)
 5. Module analyzers (consent deep, inventory, events, params, parity, UTM)
 6. Report shells (internal + client from one JSON)
 
 Before shipping analyzer changes: tests/test_fixtures.py green against local
 fixtures. It skips wholesale when the HARs are absent, so a clean run proves
 nothing on its own. Check the skip count.
+
+Runbook app rules (item 4):
+- Single file, opened from disk. No server, no network, no dependencies. Captures
+  are read in the operator's browser and never leave the machine.
+- The JS does detection and validation verdicts only. Findings, classification
+  and anything that reaches a report stay in the Python analyzer, so there is one
+  source of truth. Do not port finding logic into the app.
+- Both implementations read vendor_registry.json. The one deliberate difference:
+  the app counts a page load in the final millisecond of a capture, so a good
+  capture is not sent back for a re-run. Python keeps the exclusive window end
+  because its windows feed findings and those numbers are locked.
+- Stage B is the lock. Every artifact needs an explicit operator approval before
+  the set can be locked, the lock records who and when, and locking freezes the
+  whole app. dataset.py --manifest refuses an unlocked set. Never add a bypass.
+- The route cards write the sidecar. Declared button text, action time and scope
+  come from the operator, which is why declared beats every other signal.
+- The seed is injected between the markers in runbook.html. Anything inlined must
+  have </ escaped or a registry pattern can close the script block.
 
 Render rules (item 3):
 - Both human gates are enforced in code, not by convention. render.teaser raises
