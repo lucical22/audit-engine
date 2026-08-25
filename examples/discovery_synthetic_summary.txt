@@ -1,0 +1,80 @@
+# Synthetic fixture output (tests/test_discovery.py), not client data.
+
+== discovery :: example_shop :: https://shop.example.com/ ==
+pages fetched 5, candidates 8, sitemap urls 7
+
+STACK FINGERPRINT
+  platform      Shopify (high confidence)
+  tag managers  Google Tag Manager, Shopify web pixel layer
+  CMP           consentmo
+  commerce      yes
+  site type     ecom
+
+PROPOSED PAGE SET (operator confirms)
+  landing         https://shop.example.com/  [start]
+  listing         https://shop.example.com/collections/all  [nav+link+sitemap]
+  detail          https://shop.example.com/products/blue-widget  [sitemap]
+  cart            https://shop.example.com/cart  [link+sitemap]
+  checkout_entry  https://shop.example.com/checkout  [sitemap]  (robots disallow: capture only)
+  content         https://shop.example.com/blog/how-to-brew  [nav+link+sitemap]
+
+VENDOR INVENTORY (served HTML only)
+  landing         Google Tag Manager[tag_manager], Hotjar[embed], Klaviyo[hardcode], Meta[hardcode], TripleWhale[hardcode_inline]
+                  markers: shopify_pixel_sandbox, gtm_container
+  listing         Google Tag Manager[tag_manager]
+                  markers: gtm_container
+  detail          Google Tag Manager[tag_manager]
+                  markers: gtm_container
+  cart            Google Tag Manager[tag_manager]
+                  markers: gtm_container
+  checkout_entry  -
+  content         Google Tag Manager[tag_manager]
+                  markers: gtm_container
+
+CONSENT CONTROLS
+  banner_accept_all                granted         banner       'Accept All'
+  banner_reject_all                denied_full     banner       'Reject All'
+  banner_cookie_settings           preferences     banner       'Cookie Settings'
+  prefs_do_not_sell_my_personal_information denied_partial  preferences  'Do Not Sell My Personal Information'
+
+PROPOSED ROUTES (33)
+  US_baseline                                                proposed
+  US_accept                                                  proposed
+  US_browse_after_banner_accept_all                          proposed
+  US_banner_reject_all                                       proposed
+  US_browse_after_banner_reject_all                          proposed
+  US_prefs_do_not_sell_my_personal_information               proposed
+  US_browse_after_prefs_do_not_sell_my_personal_information  proposed
+  US_prefs_open_cookie_settings                              proposed                    (each nested control found becomes its own route on the next pass)
+  US_purchase                                                conditional                 requires: client test payment method  (manual run backfills this when no test payment is available)
+  US_return_visit                                            proposed
+  US_cmp_blocked                                             proposed                    (CMP detected: consentmo)
+  EU_baseline                                                proposed
+  EU_accept                                                  proposed
+  EU_browse_after_banner_accept_all                          proposed
+  EU_banner_reject_all                                       proposed
+  EU_browse_after_banner_reject_all                          proposed
+  EU_prefs_do_not_sell_my_personal_information               proposed
+  EU_browse_after_prefs_do_not_sell_my_personal_information  proposed
+  EU_prefs_open_cookie_settings                              proposed                    (each nested control found becomes its own route on the next pass)
+  EU_purchase                                                conditional                 requires: client test payment method  (manual run backfills this when no test payment is available)
+  EU_return_visit                                            proposed
+  EU_cmp_blocked                                             proposed                    (CMP detected: consentmo)
+  CA_baseline                                                proposed
+  CA_accept                                                  proposed
+  CA_browse_after_banner_accept_all                          proposed
+  CA_banner_reject_all                                       proposed
+  CA_browse_after_banner_reject_all                          proposed
+  CA_prefs_do_not_sell_my_personal_information               proposed
+  CA_browse_after_prefs_do_not_sell_my_personal_information  proposed
+  CA_prefs_open_cookie_settings                              proposed                    (each nested control found becomes its own route on the next pass)
+  CA_purchase                                                conditional                 requires: client test payment method  (manual run backfills this when no test payment is available)
+  CA_return_visit                                            proposed
+  CA_cmp_blocked                                             proposed                    (CMP detected: consentmo)
+
+COVERAGE
+  stack_fingerprint    assessed      
+  page_set             assessed      
+  vendor_inventory     partial       captures resolve anything injected by a tag manager or platform pixel layer; tag manager export resolves dormant and uninitialized tags
+  consent_controls     assessed      
+  sitemap              assessed      

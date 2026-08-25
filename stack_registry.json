@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "note": "Shared stack-fingerprint registry, companion to vendor_registry.json. Grows every engagement, never shrinks. Platform, tag-manager, commerce, site-type, page-role and consent-control knowledge lives here so the discovery engine stays adapter-free. Patterns are case-insensitive regex matched against served HTML, response headers and resource URLs.",
+  "platforms": [
+    {"id": "shopify", "name": "Shopify", "commerce": true,
+     "detect": ["cdn\\.shopify\\.com", "/cdn/shop/", "Shopify\\.theme", "shopify-features", "x-shopify-stage", "myshopify\\.com"]},
+    {"id": "woocommerce", "name": "WooCommerce", "commerce": true,
+     "detect": ["/wp-content/plugins/woocommerce", "woocommerce-page", "wc-add-to-cart", "woocommerce_params"]},
+    {"id": "magento", "name": "Magento / Adobe Commerce", "commerce": true,
+     "detect": ["/static/version\\d+/frontend/", "Magento_", "mage/cookies", "x-magento-"]},
+    {"id": "bigcommerce", "name": "BigCommerce", "commerce": true,
+     "detect": ["cdn\\d*\\.bigcommerce\\.com", "bigcommerce\\.com/s-", "stencil-utils"]},
+    {"id": "salesforce_commerce", "name": "Salesforce Commerce Cloud", "commerce": true,
+     "detect": ["demandware\\.static", "/on/demandware\\.store/", "dwac_", "demandware\\.edgesuite"]},
+    {"id": "commercetools", "name": "commercetools", "commerce": true,
+     "detect": ["commercetools\\.com", "ctp-", "sphere\\.io"]},
+    {"id": "shopware", "name": "Shopware", "commerce": true,
+     "detect": ["/bundles/storefront/", "shopware\\.js", "sw-language-id"]},
+    {"id": "prestashop", "name": "PrestaShop", "commerce": true,
+     "detect": ["prestashop", "/modules/ps_", "presta-shop"]},
+    {"id": "squarespace_commerce", "name": "Squarespace Commerce", "commerce": true,
+     "detect": ["static1\\.squarespace\\.com.*commerce", "sqs-add-to-cart"]},
+    {"id": "wordpress", "name": "WordPress", "commerce": false,
+     "detect": ["/wp-content/themes/", "/wp-includes/", "wp-json", "name=\"generator\" content=\"WordPress"]},
+    {"id": "wix", "name": "Wix", "commerce": false,
+     "detect": ["static\\.parastorage\\.com", "wixstatic\\.com", "wix-code"]},
+    {"id": "squarespace", "name": "Squarespace", "commerce": false,
+     "detect": ["static1\\.squarespace\\.com", "squarespace\\.com/universal", "Static\\.SQUARESPACE_CONTEXT"]},
+    {"id": "webflow", "name": "Webflow", "commerce": false,
+     "detect": ["assets\\.website-files\\.com", "assets-global\\.website-files", "data-wf-page", "webflow\\.js"]},
+    {"id": "hubspot_cms", "name": "HubSpot CMS", "commerce": false,
+     "detect": ["hs-sites\\.com", "/hs-fs/", "hubspot\\.com/cms", "hs_cos_wrapper"]},
+    {"id": "drupal", "name": "Drupal", "commerce": false,
+     "detect": ["/sites/default/files/", "drupal-settings-json", "x-generator: drupal"]},
+    {"id": "contentful", "name": "Contentful", "commerce": false,
+     "detect": ["images\\.ctfassets\\.net", "cdn\\.contentful\\.com"]},
+    {"id": "next_js", "name": "Next.js", "commerce": false,
+     "detect": ["/_next/static/", "__NEXT_DATA__"]}
+  ],
+  "tag_managers": [
+    {"id": "gtm", "name": "Google Tag Manager",
+     "detect": ["googletagmanager\\.com/gtm\\.js", "GTM-[A-Z0-9]{5,}", "googletagmanager\\.com/ns\\.html"]},
+    {"id": "tealium", "name": "Tealium iQ",
+     "detect": ["tags\\.tiqcdn\\.com", "utag\\.js", "utag_data"]},
+    {"id": "adobe_launch", "name": "Adobe Launch / Tags",
+     "detect": ["assets\\.adobedtm\\.com", "satelliteLib", "_satellite\\."]},
+    {"id": "segment", "name": "Segment",
+     "detect": ["cdn\\.segment\\.com/analytics\\.js", "analytics\\.load\\("]},
+    {"id": "ensighten", "name": "Ensighten",
+     "detect": ["nexus\\.ensighten\\.com"]},
+    {"id": "commanders_act", "name": "Commanders Act",
+     "detect": ["cdn\\.tagcommander\\.com"]},
+    {"id": "shopify_web_pixels", "name": "Shopify web pixel layer",
+     "detect": ["web-pixels-manager", "/wpm@", "web-pixels@"]},
+    {"id": "matomo_tm", "name": "Matomo Tag Manager",
+     "detect": ["matomo\\.js\\?.*container", "/js/container_[A-Za-z0-9]+\\.js"]}
+  ],
+  "commerce_signals": [
+    "add[-_ ]?to[-_ ]?(cart|bag|basket)",
+    "href=\"[^\"]*/(cart|checkout|basket)\\b",
+    "itemprop=\"price\"",
+    "\"@type\"\\s*:\\s*\"Product\"",
+    "data-product-id",
+    "currency_code",
+    "class=\"[^\"]*product-price"
+  ],
+  "site_type_signals": {
+    "lead_gen": [
+      "request a (demo|quote)", "book a (demo|call|consultation)", "get a quote",
+      "js\\.hsforms\\.net", "forms\\.hubspot", "munchkin\\.js", "pardot", "calendly\\.com",
+      "action=\"[^\"]*/(contact|demo|quote|enquiry|inquiry)"
+    ],
+    "content": [
+      "<article", "\"@type\"\\s*:\\s*\"(Article|BlogPosting|NewsArticle)\"",
+      "href=\"[^\"]*/(blog|news|articles|guides|resources)/", "type=\"application/rss\\+xml\""
+    ]
+  },
+  "page_roles": [
+    {"id": "landing", "name": "Landing", "required_for": ["ecom", "lead_gen", "content"],
+     "url": ["^/$"], "priority": 1},
+    {"id": "listing", "name": "Category / listing", "required_for": ["ecom"],
+     "url": ["/collections/", "/category/", "/categories/", "/shop/?", "/c/", "/catalog/", "/browse/"], "priority": 2},
+    {"id": "detail", "name": "Product detail", "required_for": ["ecom"],
+     "url": ["/products/[^/?#]+", "/product/[^/?#]+", "/p/[^/?#]+", "/dp/[^/?#]+", "/item/[^/?#]+"], "priority": 3},
+    {"id": "cart", "name": "Cart", "required_for": ["ecom"],
+     "url": ["/cart\\b", "/basket\\b", "/bag\\b"], "priority": 4},
+    {"id": "checkout_entry", "name": "Checkout entry", "required_for": ["ecom"],
+     "url": ["/checkout", "/checkouts/", "/onepage", "/order/begin"], "priority": 5},
+    {"id": "conversion", "name": "Key conversion page", "required_for": ["lead_gen", "content"],
+     "url": ["/contact", "/demo", "/quote", "/sign[-_]?up", "/signup", "/get[-_]?started", "/apply", "/subscribe", "/trial", "/enquir", "/inquir"], "priority": 2},
+    {"id": "content", "name": "Content page", "required_for": ["ecom", "lead_gen", "content"],
+     "url": ["/blog/[^/?#]+", "/news/[^/?#]+", "/article", "/guides?/[^/?#]+", "/resources/[^/?#]+", "/learn/[^/?#]+", "/stories/[^/?#]+"], "priority": 6}
+  ],
+  "page_role_excludes": [
+    "/cdn/", "/wp-admin", "/account", "/login", "/logout", "/register", "/policies/",
+    "/privacy", "/terms", "/legal", "/sitemap", "\\.pdf$", "\\.jpe?g$", "\\.png$", "\\.webp$",
+    "\\.xml$", "\\.json$", "\\.zip$", "/feed/?$", "/cart/add", "/api/"
+  ],
+  "consent_controls": {
+    "container_hints": ["consent", "cookie", "gdpr", "ccpa", "cpra", "privacy", "onetrust", "ot-sdk", "cookiebot", "truste", "osano", "klaro", "cmp", "banner", "usercentrics", "termly", "iubenda", "quantcast", "didomi"],
+    "preferences_hints": ["modal", "preference", "setting", "manage", "customi", "center", "centre", "drawer", "dialog"],
+    "classify": [
+      {"scope": "denied_partial", "match": ["do not sell", "do not share", "opt[- ]out", "necessary only", "essential only", "strictly necessary", "reject non[- ]essential", "limit the use", "reject optional", "decline optional"]},
+      {"scope": "denied_full", "match": ["reject all", "decline all", "deny all", "refuse all", "^reject$", "^decline$", "^deny$", "^refuse$", "reject cookies", "decline cookies"]},
+      {"scope": "granted", "match": ["accept all", "allow all", "accept cookies", "allow cookies", "agree( to)?( all)?$", "^accept$", "^allow$", "^agree$", "^ok$", "^got it$", "^i agree$", "yes, i agree"]},
+      {"scope": "preferences", "match": ["preference", "manage", "customi[sz]e", "cookie settings", "privacy settings", "your choices", "more options", "let me choose"]},
+      {"scope": "dismiss", "match": ["^x$", "^close$", "dismiss", "^×$"]}
+    ]
+  },
+  "regions": ["US", "EU", "CA"]
+}

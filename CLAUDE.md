@@ -40,13 +40,31 @@ internal (everything) and client (scrubbed).
 ## Build order (SPEC.md has detail)
 
 1. DONE analyzer core + vendor registry (audit_engine.py)
-2. Discovery crawl + stack fingerprint + crawl-proposed page set
+2. DONE discovery crawl + stack fingerprint + crawl-proposed page set
+   (discovery.py, stack_registry.json)
 3. Coverage matrix + teaser scorecard render  <- gate to first outreach
 4. Runbook HTML app (interactive intake, route checklists, drop-zone validation)
 5. Module analyzers (consent deep, inventory, events, params, parity, UTM)
 6. Report shells (internal + client from one JSON)
 
-First task before item 2: tests/test_fixtures.py green against local fixtures.
+Before shipping analyzer changes: tests/test_fixtures.py green against local
+fixtures. It skips wholesale when the HARs are absent, so a clean run proves
+nothing on its own. Check the skip count.
+
+Discovery rules (item 2):
+- Static crawl only. Served HTML, response headers, robots.txt, sitemaps.
+  Anything a tag manager or platform pixel layer injects at runtime is invisible
+  here: report it as partial, never infer it. Captures resolve it.
+- robots.txt gates what the crawler fetches, never what it proposes. A
+  disallowed checkout page still belongs in the operator's page set.
+- Page set and routes are proposals. confirmed stays false and
+  operator_confirmation_required stays true. Discovery never locks evidence.
+- Consent controls are read from served HTML. When the CMP renders its banner at
+  runtime the control list is empty and the choice routes carry
+  needs_capture_enumeration. Never invent a control.
+- Platform, tag manager, commerce, site type, page role and consent control
+  patterns live in stack_registry.json. Adding a stack means adding patterns,
+  never a branch in discovery.py.
 
 ## Fixtures and acceptance
 
