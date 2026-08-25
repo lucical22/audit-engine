@@ -52,6 +52,24 @@ Before shipping analyzer changes: tests/test_fixtures.py green against local
 fixtures. It skips wholesale when the HARs are absent, so a clean run proves
 nothing on its own. Check the skip count.
 
+Capture driver rules (capture.py, agent-driven backfill):
+- SPEC keeps capture a human gate and allows an agent-driven browser to backfill.
+  This is the backfill, not a replacement. Every capture still goes through the
+  runbook app for stage B approval.
+- It refuses rather than produce evidence that looks real and is not: a route for
+  a region the machine does not exit from (no --proxy), the purchase route, a
+  consent route with no known button text, a preferences route, any browser other
+  than Chrome without an explicit executable path. Never soften a refusal into a
+  warning.
+- The consent action time is measured against the HAR's own first request, not
+  wall clock from process start. That number becomes the declared timeline, so it
+  has to be right.
+- Fresh profile per run, one consent click per session, both by construction. A
+  return visit is the one route that reuses the previous profile.
+- The system proxy is disabled unless --proxy is given: an ambient proxy would
+  silently change the exit region.
+- playwright is the one dependency in the repo, and only this module needs it.
+
 Runbook app rules (item 4):
 - Single file, opened from disk. No server, no network, no dependencies. Captures
   are read in the operator's browser and never leave the machine.

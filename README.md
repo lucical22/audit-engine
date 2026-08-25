@@ -4,6 +4,7 @@ Build items 1 through 4 of the v1 spec.
 
     discovery.py    crawl a site           ->  discovery.json
     runbook.py      build the operator app ->  runbook.html
+    capture.py      drive a route           ->  {region}_{route}_{n}.har + sidecar
     audit_engine.py analyze a capture      ->  analysis.json
     dataset.py      merge into one dataset ->  dataset.json
     render.py       render the teaser      ->  teaser.html
@@ -100,6 +101,39 @@ gate, and discovery locks nothing.
     --regions      default US,EU,CA
     --ignore-robots
 
+## Agent-driven captures (capture.py)
+
+Captures are a human gate in the spec, which also allows an agent-driven browser
+to backfill routes. This is that backfill.
+
+    pip install playwright && playwright install chromium
+
+    python3 capture.py list --discovery discovery/acme/discovery.json
+    python3 capture.py run  --discovery discovery/acme/discovery.json \
+        --route US_banner_do_not_sell --exit-region US
+
+It opens Chrome on a fresh profile, lands, clicks the one consent control the
+route names, browses enough pages to satisfy the two-loads rule, reads the
+consent state at every step, and writes {region}_{route}_{n}.har next to its
+route sidecar. The action time in that sidecar is measured against the capture's
+own first request, so the declared timeline is exact rather than typed from
+memory. Add --all to run every route for one exit region.
+
+It refuses rather than produce evidence that looks real and is not:
+
+    wrong region      a route for a region this machine does not exit from,
+                      unless --proxy supplies one
+    purchase          never automated, it needs a real payment method
+    unknown control   a consent route whose button text nobody has enumerated
+    preferences       the nested controls are unknown until someone opens it
+    wrong browser     Chrome only, per the capture rules
+
+--exit-region is mandatory and the system proxy is disabled unless --proxy is
+given, because an ambient proxy would silently change the exit region.
+
+Captures still go through the runbook app for stage B approval. Nothing here
+skips a gate.
+
 ## Runbook app (item 4)
 
     python3 runbook.py build --discovery discovery/acme/discovery.json --label acme
@@ -183,6 +217,7 @@ Output is one printable file, no scripts and no external assets.
     render.py               teaser scorecard render (item 3, done)
     runbook.html            operator app template (item 4, done)
     runbook.py              app builder, inlines registry + discovery
+    capture.py              agent-driven capture runs (needs playwright)
     vendor_registry.json    shared vendor/CMP/source pattern library
     stack_registry.json     shared platform/tag-manager/page-role/consent-control library
     SPEC.md                 v1 spec, source of truth for scope
@@ -192,6 +227,7 @@ Output is one printable file, no scripts and no external assets.
     tests/test_dataset.py   coverage and dataset tests (22, synthetic captures)
     tests/test_render.py    render, gate and language tests (18)
     tests/test_runbook.py   app build, core JS under node, browser end to end (22)
+    tests/test_capture.py   capture gates and a real run against a fake site (22)
     tests/synthetic.py      synthetic HAR builder for plumbing tests
     fixtures/               local-only HARs + route sidecars (gitignored)
     examples/               sample output
@@ -200,7 +236,7 @@ Output is one printable file, no scripts and no external assets.
 
     python3 -m unittest discover -s tests -t .
 
-93 tests, 2 skipped. Everything except test_fixtures.py runs anywhere: injected
+115 tests, 2 skipped. Everything except test_fixtures.py runs anywhere: injected
 fetches over hand-written HTML and hand-built captures, no network and no client
 data. test_fixtures.py skips wholesale unless the operator's HARs are present in
 fixtures/, so read the skip count before calling a run green. Synthetic captures
@@ -210,7 +246,9 @@ test_fixtures.py and nowhere else.
 The runbook tests run the app's parsing logic under node and drive the whole app
 in Chromium: intake follow-ups, region filtering, dropping a capture, the
 approval gate, the lock, and the manifest export. Both layers skip when node or
-Chromium is absent.
+Chromium is absent. The capture tests drive a real browser against a fake site
+served on localhost, so the HAR, the measured action time and the sidecar are
+real, and the analyzer is run over what the driver wrote.
 
 ## Next (per spec build order)
 
