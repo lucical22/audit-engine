@@ -1,0 +1,30 @@
+# Synthetic fixture output (tests/), not client data.
+
+== dataset :: example_shop :: https://shop.example.com/ ==
+scope engagement, evidence: discovery=True captures=1 client inputs=0
+
+COVERAGE AND SCORECARD
+  Consent and privacy          partial       Issue         unlocks: intake_intent, cmp_config
+  Tag inventory and hygiene    partial       Limitation    unlocks: tag_manager_export
+  Event coverage               partial       Limitation    unlocks: measurement_plan
+  Parameter integrity          partial       Limitation    unlocks: platform_specs
+  Purchase parity              not_assessed  Not assessed  unlocks: orders_csv, platform_report_csv
+  UTM governance               not_assessed  Not assessed  unlocks: utm_taxonomy, ga4_csv
+  totals: assessed 0, partial 4, not assessed 2
+
+CANDIDATE TEASER FINDINGS (proposals, Stage D decides)
+  [consent/Issue] Data collection starts before a choice is recorded
+      On the sessions reviewed, 4 tools sent data during the first page view, before any consent choice was recorded.
+      fix: Confirm which of these should wait for a choice, then hold those tools until one is recorded.
+  [consent/Issue] Some tools keep sending data after a decline
+      After the decline was recorded, 2 tools continued to send data for the rest of the session.
+      fix: Bring these tools under the consent control so a decline stops them.
+  [consent/Issue] Some tools sit outside the consent control
+      2 tools sent data in every part of the session, whatever choice was made.
+      fix: Connect these tools to the consent control, or confirm they should stay outside it.
+  [inventory/Limitation] Marketing and analytics tools are spread across the site
+      4 tools are visible in the pages reviewed, loaded from a mix of places rather than one managed layer.
+      fix: Bring the set into one managed layer so every tool has one owner and one on and off switch.
+
+REVIEW: signed off False
+

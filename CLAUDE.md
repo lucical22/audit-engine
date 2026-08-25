@@ -42,7 +42,8 @@ internal (everything) and client (scrubbed).
 1. DONE analyzer core + vendor registry (audit_engine.py)
 2. DONE discovery crawl + stack fingerprint + crawl-proposed page set
    (discovery.py, stack_registry.json)
-3. Coverage matrix + teaser scorecard render  <- gate to first outreach
+3. DONE coverage matrix + teaser scorecard render  <- gate to first outreach
+   (dataset.py, render.py)
 4. Runbook HTML app (interactive intake, route checklists, drop-zone validation)
 5. Module analyzers (consent deep, inventory, events, params, parity, UTM)
 6. Report shells (internal + client from one JSON)
@@ -50,6 +51,21 @@ internal (everything) and client (scrubbed).
 Before shipping analyzer changes: tests/test_fixtures.py green against local
 fixtures. It skips wholesale when the HARs are absent, so a clean run proves
 nothing on its own. Check the skip count.
+
+Render rules (item 3):
+- Both human gates are enforced in code, not by convention. render.teaser raises
+  RenderRefused unless review.signed_off is true. Never add a flag that skips it.
+- Client copy is scanned before it renders: tooling and automation references,
+  legal determinations, superlatives and em dashes fail the render. The guard
+  runs on the client view and again on the rendered page, so template copy is
+  covered too. Widen BANNED rather than working around a hit.
+- The teaser renders from client_view only. Vendor names, timings, provenance
+  and internal field names stay in the dataset and never reach the page.
+- Findings the engine proposes are proposals. Wording is the operator's at
+  Stage D. Anything the engine writes must be true of the evidence: check the
+  count before the sentence claims a plural or a repeat.
+- One dataset, two views. dataset.py merges discovery plus every analysis into
+  the single JSON both views render from.
 
 Discovery rules (item 2):
 - Static crawl only. Served HTML, response headers, robots.txt, sitemaps.

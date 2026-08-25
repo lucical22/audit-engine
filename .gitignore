@@ -8,3 +8,5 @@ __pycache__/
 
 discovery/
 crawl-cache/
+datasets/
+renders/

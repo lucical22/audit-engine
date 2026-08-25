@@ -91,7 +91,8 @@ def infer_cessation(requests, dur_ms):
 
 def analyze(har_path, label, meta=None):
     meta = meta or {}
-    har = json.load(open(har_path))
+    with open(har_path) as f:
+        har = json.load(f)
     entries = har["log"]["entries"]
     t0 = min(ts(e) for e in entries)
     dur_ms = int((max(ts(e) for e in entries) - t0) * 1000)
@@ -277,6 +278,7 @@ def analyze(har_path, label, meta=None):
         "transitions": transitions,
         "timeline_source": timeline_source,
         "pages": pages,
+        "source_marks": source_marks,
         "validation": checks,
         "candidate_findings": findings,
         "coverage": coverage,

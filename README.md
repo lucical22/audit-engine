@@ -1,6 +1,11 @@
-# Audit Engine v1 - analyzer core plus discovery crawl
+# Audit Engine v1
 
-Build items 1 and 2 of the v1 spec.
+Build items 1 through 3 of the v1 spec: the gate to first outreach.
+
+    discovery.py    crawl a site           ->  discovery.json
+    audit_engine.py analyze a capture      ->  analysis.json
+    dataset.py      merge into one dataset ->  dataset.json
+    render.py       render the teaser      ->  teaser.html
 
 ## Analyzer core (item 1)
 
@@ -94,16 +99,57 @@ gate, and discovery locks nothing.
     --regions      default US,EU,CA
     --ignore-robots
 
+## Coverage matrix and teaser scorecard (item 3)
+
+    python3 dataset.py build --discovery discovery/acme/discovery.json \
+        --analysis analysis/us_checkout/analysis.json \
+        --have orders_csv,platform_report_csv --out datasets/acme.json
+
+    python3 render.py teaser datasets/acme.json --sign-off "Operator Name" \
+        --out renders/acme_teaser.html
+
+dataset.py merges discovery and every capture analysis into the one JSON both
+views render from. Each of the six modules declares its required inputs, so the
+matrix marks it assessed, partial or not assessed, and every not-assessed row
+carries what would complete it in plain language. A prospect scan with nothing
+but a crawl still produces a full matrix: two modules partial, four not
+assessed, and no invented depth.
+
+Scorecard status comes from coverage plus findings, using the locked vocabulary
+and nothing else. Not assessed when the module could not run, Issue when
+something was observed, Limitation when the view was partial, Working when the
+module ran fully with nothing to report. No severity scores, findings unranked.
+
+render.py enforces two rules rather than trusting them:
+
+    Stage D gate     teaser() raises RenderRefused unless review.signed_off is
+                     true. --sign-off records who and when, then renders
+    Client language  tooling and automation references, legal determinations,
+                     superlatives and em dashes fail the render, named and
+                     located. The guard runs on the client view and again on the
+                     rendered page, so template copy is covered too
+
+    python3 render.py check datasets/acme.json
+
+reports both without rendering. The teaser renders from a scrubbed client view:
+vendor names, timings, provenance and internal field names stay in the dataset.
+Output is one printable file, no scripts and no external assets.
+
 ## Repo layout
 
     audit_engine.py         analyzer core (item 1, done)
     discovery.py            discovery crawl (item 2, done)
+    dataset.py              coverage matrix + dataset build (item 3, done)
+    render.py               teaser scorecard render (item 3, done)
     vendor_registry.json    shared vendor/CMP/source pattern library
     stack_registry.json     shared platform/tag-manager/page-role/consent-control library
     SPEC.md                 v1 spec, source of truth for scope
     CLAUDE.md               working rules for Claude Code sessions
     tests/test_fixtures.py  analyzer acceptance tests (11, need local HARs)
     tests/test_discovery.py discovery tests (31, synthetic pages, no network)
+    tests/test_dataset.py   coverage and dataset tests (22, synthetic captures)
+    tests/test_render.py    render, gate and language tests (18)
+    tests/synthetic.py      synthetic HAR builder for plumbing tests
     fixtures/               local-only HARs + route sidecars (gitignored)
     examples/               sample output
 
@@ -111,12 +157,13 @@ gate, and discovery locks nothing.
 
     python3 -m unittest discover -s tests -t .
 
-test_discovery.py runs anywhere: it drives the crawler with an injected fetch
-over hand-written HTML, no network and no client data. test_fixtures.py skips
-wholesale unless the operator's HARs are present in fixtures/, so read the skip
-count before calling a run green.
+71 tests, 2 skipped. Everything except test_fixtures.py runs anywhere: injected
+fetches over hand-written HTML and hand-built captures, no network and no client
+data. test_fixtures.py skips wholesale unless the operator's HARs are present in
+fixtures/, so read the skip count before calling a run green. Synthetic captures
+exercise plumbing only. The locked seed-engagement numbers live in
+test_fixtures.py and nowhere else.
 
 ## Next (per spec build order)
 
-3. Coverage + teaser scorecard render  4. Runbook app  5. Module analyzers
-6. Report shells
+4. Runbook app  5. Module analyzers  6. Report shells

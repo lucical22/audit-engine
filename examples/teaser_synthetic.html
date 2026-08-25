@@ -1,0 +1,75 @@
+<!-- Synthetic fixture output. Not client data. Regenerate: see README, Item 3. -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurement scan | shop.example.com</title>
+<style>
+:root { --ink:#16181d; --muted:#5b6270; --line:#dcdfe6; --bg:#fff;
+        --issue:#a4442c; --issue-bg:#fbeee9; --limit:#8a6520; --limit-bg:#fbf3e2;
+        --work:#2f6b45; --work-bg:#eaf4ee; --none:#5b6270; --none-bg:#f1f2f5; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f6f7f9; color:var(--ink);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+.sheet { max-width:840px; margin:32px auto; background:var(--bg); padding:56px 60px;
+         border:1px solid var(--line); }
+h1 { font-size:27px; line-height:1.2; margin:0 0 6px; letter-spacing:-.01em; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted);
+     margin:44px 0 14px; font-weight:600; }
+.sub { color:var(--muted); margin:0 0 4px; }
+.lede { margin:22px 0 0; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.07em;
+     color:var(--muted); font-weight:600; padding:0 10px 8px 0; border-bottom:1px solid var(--line); }
+td { padding:13px 10px 13px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+td:last-child, th:last-child { padding-right:0; }
+.chip { display:inline-block; padding:2px 10px; border-radius:11px; font-size:12.5px;
+        font-weight:600; white-space:nowrap; }
+.s-issue { color:var(--issue); background:var(--issue-bg); }
+.s-limit { color:var(--limit); background:var(--limit-bg); }
+.s-work  { color:var(--work);  background:var(--work-bg); }
+.s-none  { color:var(--none);  background:var(--none-bg); }
+.unlock { color:var(--muted); font-size:14.5px; }
+.finding { padding:18px 0; border-bottom:1px solid var(--line); }
+.finding:last-child { border-bottom:0; }
+.finding h3 { font-size:16.5px; margin:0 0 7px; }
+.finding p { margin:0 0 6px; }
+.finding .fix { color:var(--muted); }
+.finding .fix b { color:var(--ink); font-weight:600; }
+.mod-label { font-size:12px; text-transform:uppercase; letter-spacing:.07em;
+             color:var(--muted); margin:0 0 4px; }
+.totals { display:flex; gap:26px; margin:0 0 18px; }
+.totals div { font-size:14.5px; color:var(--muted); }
+.totals b { display:block; font-size:22px; color:var(--ink); font-weight:600; }
+footer { margin-top:46px; padding-top:18px; border-top:1px solid var(--line);
+         color:var(--muted); font-size:13.5px; }
+@media print {
+  body { background:#fff; }
+  .sheet { margin:0; padding:0; border:0; max-width:none; }
+  h2 { margin-top:30px; }
+  .finding, tr { break-inside:avoid; }
+}
+</style></head>
+<body><div class="sheet">
+<h1>Measurement scan</h1>
+<p class="sub">shop.example.com</p>
+<p class="lede">This is a first look at how measurement and consent behave on the public site.
+It covers what can be seen from the outside. The table below shows which areas were reviewed,
+which were reviewed in part, and which need input from your side before they can be reviewed
+at all.</p>
+
+<h2>Scorecard</h2>
+<div class="totals">
+  <div><b>0</b>reviewed</div>
+  <div><b>4</b>reviewed in part</div>
+  <div><b>2</b>not reviewed</div>
+</div>
+<table>
+<thead><tr><th>Area</th><th>Status</th><th>Coverage</th><th>What would complete it</th></tr></thead>
+<tbody><tr><td>Consent and privacy</td><td><span class="chip s-issue">Issue</span></td><td>Partial</td><td class="unlock">your intended consent policy and the consent banner configuration</td></tr><tr><td>Tag inventory and hygiene</td><td><span class="chip s-limit">Limitation</span></td><td>Partial</td><td class="unlock">an export of the tag manager container</td></tr><tr><td>Event coverage</td><td><span class="chip s-limit">Limitation</span></td><td>Partial</td><td class="unlock">your measurement plan</td></tr><tr><td>Parameter integrity</td><td><span class="chip s-limit">Limitation</span></td><td>Partial</td><td class="unlock">the platform event specifications</td></tr><tr><td>Purchase parity</td><td><span class="chip s-none">Not assessed</span></td><td>Not assessed</td><td class="unlock">an order export for the period and the advertising and analytics reports for the same period</td></tr><tr><td>UTM governance</td><td><span class="chip s-none">Not assessed</span></td><td>Not assessed</td><td class="unlock">your campaign naming standard and an analytics export of campaign traffic</td></tr></tbody></table>
+
+<h2>What stood out</h2>
+<div class="finding"><p class="mod-label">Consent and privacy</p><h3>Data collection starts before a choice is recorded</h3><p>On the sessions reviewed, 4 tools sent data during the first page view, before any consent choice was recorded.</p><p class="fix"><b>Fix.</b> Confirm which of these should wait for a choice, then hold those tools until one is recorded.</p></div><div class="finding"><p class="mod-label">Consent and privacy</p><h3>Some tools keep sending data after a decline</h3><p>After the decline was recorded, 2 tools continued to send data for the rest of the session.</p><p class="fix"><b>Fix.</b> Bring these tools under the consent control so a decline stops them.</p></div><div class="finding"><p class="mod-label">Consent and privacy</p><h3>Some tools sit outside the consent control</h3><p>2 tools sent data in every part of the session, whatever choice was made.</p><p class="fix"><b>Fix.</b> Connect these tools to the consent control, or confirm they should stay outside it.</p></div><div class="finding"><p class="mod-label">Tag inventory and hygiene</p><h3>Marketing and analytics tools are spread across the site</h3><p>4 tools are visible in the pages reviewed, loaded from a mix of places rather than one managed layer.</p><p class="fix"><b>Fix.</b> Bring the set into one managed layer so every tool has one owner and one on and off switch.</p></div>
+
+<footer>Observations only, based on the evidence listed above. Nothing here is a legal
+opinion or an assessment against any regulation. Reviewed by Luciano Calvaruso on 2026-08-25.</footer>
+</div></body></html>
