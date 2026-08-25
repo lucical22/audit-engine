@@ -1,0 +1,45 @@
+== us_checkout :: www_gaiaherbs_com.har ==
+entries 4613, window 104.1s, CMP: consentmo, timeline: declared
+
+VALIDATION
+  [ok] har_parse: 4613 entries, 104.1s window
+  [ok] consent_signal_present: 6 gcs-bearing requests
+  [ok] single_consent_transition: 1 transitions
+  [ok] consent_timeline_source: declared
+  [ok] post_choice_page_loads: 52 page loads in final denied window
+  [ok] cmp_detected: consentmo
+
+CONSENT WINDOWS
+  granted_default 0.0s-6.5s pages=5 tracking: addshoppers(5), amazon_ads(6), ga4(1), google_ads(4), klaviyo(3), meta(1), nextdoor(4), octane(1)
+  denied_partial 6.5s-104.1s pages=52 tracking: ga4(1), klaviyo(21), octane(5), tiktok(1), triplewhale(10)
+
+VENDORS (first fire)
+  Klaviyo                +0.5s  track=24 asset=168
+  TripleWhale            +0.6s  track=13 asset=6
+  Google Analytics       +1.6s  track=2 asset=1  ev=['page_view', 'social_to_webstore']
+  Google Ads             +1.6s  track=4 asset=2  ev=['page_view']
+  Rakuten                +1.6s  track=0 asset=12
+  Octane AI              +1.7s  track=6 asset=18
+  AddShoppers            +1.9s  track=5 asset=1
+  Reddit                 +2.0s  track=1 asset=1
+  Amazon Ads             +2.0s  track=6 asset=0
+  Nextdoor               +2.0s  track=4 asset=1
+  Meta                   +2.0s  track=1 asset=2
+  Google Tag Manager     +2.6s  track=0 asset=1
+  Hotjar                 +2.8s  track=0 asset=2
+  TikTok                 +3.2s  track=4 asset=5  ev=['LandingPageView', 'Pageview', 'EngagedSession']
+  Pinterest              +5.6s  track=1 asset=0
+
+CANDIDATE FINDINGS
+  [consent/observed] Vendors tracking during a denied-consent window
+      6.5s-104.1s (denied_partial): ga4(1), klaviyo(21), octane(5), tiktok(1), triplewhale(10)
+  [inventory/observed] Tag manager container load points
+      gtm.js loaded 1x at 2.6s
+
+COVERAGE
+  consent      partial       unlocks: intent (intake) + CMP config for gap-vs-defect classification
+  inventory    partial       unlocks: tag manager export for dormant/uninitialized checks
+  events       partial       unlocks: measurement plan / site-type taxonomy
+  parameters   partial       unlocks: platform specs already known; deeper with config
+  parity       not_assessed  unlocks: orders CSV + platform report CSVs
+  utm          not_assessed  unlocks: taxonomy file + GA4 CSV + campaign link crawl

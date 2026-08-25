@@ -1,0 +1,3 @@
+{"initial_state": "no_consent_banner_showing",
+ "actions": [{"ms": 48500, "control": "banner_accept", "scope": "G111"},
+             {"ms": 65200, "control": "prefs_reject_all", "scope": "denied_full"}]}

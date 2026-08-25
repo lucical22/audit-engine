@@ -1,0 +1,73 @@
+# CLAUDE.md - audit-engine
+
+Site audit engine. Unbranded, delivered under Sunny. SPEC.md is the source of
+truth for scope and build order; this file is the working rules.
+
+## What this is
+
+Six-module site audit (consent, tag inventory, event coverage, parameters,
+purchase parity, UTM governance) run off one evidence set. Prospect scans run
+with zero client access and degrade gracefully (coverage matrix, never fake
+depth). Engagements add client inputs. One JSON dataset renders two views:
+internal (everything) and client (scrubbed).
+
+## Non-negotiable rules
+
+- Two human gates, never bypassed in code: Stage B (evidence lock: operator
+  approves every artifact before analysis) and Stage D (findings review:
+  no client-facing render without human sign-off).
+- Client-facing output NEVER contains: tooling or automation references,
+  legal determinations, superlatives, em dashes. Observational language only.
+  Findings format: headline, what happens, fix.
+- Status vocabulary: Issue, Limitation, Working, Not assessed. No severity
+  scores. Fixes ordered, findings unranked.
+- Capture rules (encode in prompts, enforce in validation): one consent action
+  per session, fresh profile per run, exact button text recorded, two-plus page
+  loads after any choice, HAR named {region}_{route}_{n}.
+- Consent timing is multi-signal, preference order: declared > gcs > inferred >
+  single_state. Flag anything below gcs. Never trust one signal.
+- first_seen_ms vs first_track_ms are different severities. Findings key on
+  first_track.
+- Vendor registry (vendor_registry.json) is shared across engagements and only
+  grows. Track patterns = tracking/api endpoints. Asset patterns = library
+  loads. Keep them separate.
+- No client data in git. fixtures/ is gitignored. HARs, exports, CSVs stay out.
+- Analyzers: Python stdlib preferred. Runbook/report: single-file HTML,
+  JSON-driven, parses HARs in-browser at drop time.
+- Even breadth across stacks. No platform adapters. Platform knowledge lives in
+  the registries (vendor patterns, CMP rules), not the engine.
+
+## Build order (SPEC.md has detail)
+
+1. DONE analyzer core + vendor registry (audit_engine.py)
+2. Discovery crawl + stack fingerprint + crawl-proposed page set
+3. Coverage matrix + teaser scorecard render  <- gate to first outreach
+4. Runbook HTML app (interactive intake, route checklists, drop-zone validation)
+5. Module analyzers (consent deep, inventory, events, params, parity, UTM)
+6. Report shells (internal + client from one JSON)
+
+First task before item 2: tests/test_fixtures.py green against local fixtures.
+
+## Fixtures and acceptance
+
+tests/test_fixtures.py asserts known truths from the seed engagement against
+two HARs the operator places locally (never committed):
+
+  fixtures/us_checkout.har   US session: decline ~6.5s, declined purchase, clean checkout
+  fixtures/eu_run.har        EU session: pre-consent defect, accept ~48.5s, reject ~65.2s
+
+Tests skip with a clear message when fixtures are absent. If analyzer changes
+break an assertion, the analyzer is wrong until proven otherwise; these numbers
+were verified by hand.
+
+## Route meta sidecars
+
+Operator-declared consent actions per capture (the runbook app will write these;
+hand-written until then):
+
+  {"initial_state": "granted_default",
+   "actions": [{"ms": 6500, "control": "banner_do_not_sell", "scope": "denied_partial"}]}
+
+scope values: G111 (granted), denied_partial, denied_full, denied (generic).
+initial_state: granted_default (opt-out regions), no_consent_banner_showing
+(opt-in regions), unknown.

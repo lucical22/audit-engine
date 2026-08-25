@@ -1,0 +1,2 @@
+{"initial_state": "granted_default",
+ "actions": [{"ms": 6500, "control": "banner_do_not_sell", "scope": "denied_partial"}]}

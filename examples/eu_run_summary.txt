@@ -1,0 +1,46 @@
+== eu_run :: www_gaiaherbs_com-eu.har ==
+entries 2486, window 107.6s, CMP: consentmo, timeline: declared
+
+VALIDATION
+  [ok] har_parse: 2486 entries, 107.6s window
+  [ok] consent_signal_present: 20 gcs-bearing requests
+  [FLAG] single_consent_transition: 2 transitions (pogo-stick: segment or re-run)
+  [ok] consent_timeline_source: declared
+  [FLAG] post_choice_page_loads: 1 page loads in final denied window
+  [ok] cmp_detected: consentmo
+
+CONSENT WINDOWS
+  no_consent_banner_showing 0.0s-48.5s pages=8 tracking: hotjar(1), klaviyo(15), octane(3), rakuten(1), tiktok(3), triplewhale(8)
+  G111 48.5s-65.2s pages=9 tracking: addshoppers(9), amazon_ads(12), ga4(4), google_ads(9), klaviyo(3), meta(3), nextdoor(6), octane(1)
+  denied_full 65.2s-107.6s pages=1 tracking: amazon_ads(4), ga4(5), google_ads(2), klaviyo(3), meta(2), octane(1), reddit(2), tiktok(2)
+
+VENDORS (first fire)
+  Klaviyo                seen@0.9s track@1.0s     track=21 asset=140
+  TripleWhale            seen@2.2s track@2.2s     track=15 asset=0
+  TikTok                 seen@10.9s track@12.7s    track=9 asset=10  ev=['LandingPageView', 'Pageview', 'EngagedSession', 'ViewContent']
+  Hotjar                 seen@10.9s track@12.7s    track=1 asset=4
+  Rakuten                seen@12.8s track@13.4s    track=1 asset=10
+  Octane AI              seen@12.8s track@14.3s    track=5 asset=15
+  Google Ads             seen@48.7s track@49.1s    track=11 asset=3  ev=['page_view', 'view_item', 'add_to_cart']
+  Pinterest              seen@49.2s track@49.2s    track=2 asset=0
+  Google Analytics       seen@10.9s track@49.2s    track=9 asset=5  ev=['page_view', 'view_item', 'social_to_webstore', 'add_to_cart']
+  Amazon Ads             seen@49.3s track@49.3s    track=16 asset=0
+  AddShoppers            seen@49.3s track@49.3s    track=9 asset=2
+  Nextdoor               seen@49.4s track@49.4s    track=6 asset=5
+  Reddit                 seen@49.2s track@49.9s    track=5 asset=2
+  Meta                   seen@48.8s track@50.1s    track=5 asset=4
+  Google Tag Manager     seen@5.2s assets only    track=0 asset=2
+
+CANDIDATE FINDINGS
+  [consent/observed] Vendors tracking during a denied-consent window
+      65.2s-107.6s (denied_full): amazon_ads(4), ga4(5), google_ads(2), klaviyo(3), meta(2), octane(1), reddit(2), tiktok(2), triplewhale(3)
+  [inventory/observed] Tag manager container load points
+      gtm.js loaded 2x at 5.2s, 54.1s
+
+COVERAGE
+  consent      partial       unlocks: intent (intake) + CMP config for gap-vs-defect classification
+  inventory    partial       unlocks: tag manager export for dormant/uninitialized checks
+  events       partial       unlocks: measurement plan / site-type taxonomy
+  parameters   partial       unlocks: platform specs already known; deeper with config
+  parity       not_assessed  unlocks: orders CSV + platform report CSVs
+  utm          not_assessed  unlocks: taxonomy file + GA4 CSV + campaign link crawl

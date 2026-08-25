@@ -1,0 +1,7 @@
+fixtures/*.har
+fixtures/*.csv
+fixtures/*.zip
+analysis/
+__pycache__/
+*.pyc
+.DS_Store
