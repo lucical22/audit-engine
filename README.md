@@ -1,10 +1,34 @@
 # Audit Engine v1
 
-Build items 1 through 4 of the v1 spec.
+    python3 audit.py start --engagement acme
+
+One command runs the whole engagement in the browser. Everything below is a
+stage in that flow, and the modules stay usable on their own.
+
+    Intake         what the site is meant to do, who owns it, what exists
+    Discovery      crawl, fingerprint, propose the pages and routes, you confirm
+    Captures       run a route here, or run it by hand and upload it
+    Evidence lock  approve every capture (stage B)
+    Analysis       parse, compare, propose candidate findings
+    Findings       accept, reword, downgrade or kill each one (stage D)
+    Deliver        sign off, render the scorecard
+
+The server is local only. It binds 127.0.0.1, mints a token at startup and
+refuses any request without it, so another page open in your browser cannot
+reach it. Captures are parsed on your machine by the same analyzer the findings
+come from, and never leave it. State lives in engagements/<label>/ and survives
+a restart, so you can stop and pick the engagement back up.
+
+The manual steps are stages, not footnotes. Switching your exit region is a card
+you confirm by name before that region's captures unlock. A route the engine
+will not automate shows the steps to run it by hand and takes the upload. Client
+exports that have not arrived stay ticked off in intake and show up as Not
+assessed rows.
+
+## The modules underneath
 
     discovery.py    crawl a site           ->  discovery.json
-    runbook.py      build the operator app ->  runbook.html
-    capture.py      drive a route           ->  {region}_{route}_{n}.har + sidecar
+    capture.py      drive a route          ->  {region}_{route}_{n}.har + sidecar
     audit_engine.py analyze a capture      ->  analysis.json
     dataset.py      merge into one dataset ->  dataset.json
     render.py       render the teaser      ->  teaser.html

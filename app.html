@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit engine</title>
+<style>
+:root{--ink:#14161a;--muted:#606877;--line:#dfe2e8;--bg:#f5f6f8;--card:#fff;
+ --ok:#2f6b45;--ok-bg:#eaf4ee;--flag:#a4442c;--flag-bg:#fbeee9;--wait:#8a6520;--wait-bg:#fbf3e2;
+ --accent:#1f4f8b;--accent-bg:#eaf0f8;--off:#9aa2b1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:13px 22px;
+ display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+header h1{font-size:15px;margin:0;font-weight:600}
+header .sp{flex:1}
+.wrap{display:flex;align-items:flex-start;max-width:1180px;margin:0 auto;gap:26px;padding:24px 22px 90px}
+.rail{width:250px;flex:none;position:sticky;top:70px}
+.rail ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.rail li{counter-increment:s;margin:0 0 3px}
+.rail button{width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:10px 12px;
+ font:inherit;cursor:pointer;display:flex;gap:10px;align-items:baseline;color:var(--muted)}
+.rail button:hover{background:#eceef2}
+.rail button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.rail button.locked{color:var(--off);cursor:not-allowed}
+.rail .num{width:20px;flex:none;font-size:12px;font-weight:600}
+.rail .nm{flex:1;font-size:14.5px}
+.rail .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none;align-self:center}
+.rail .dot.done{background:var(--ok)} .rail .dot.ready{background:var(--wait)}
+.body{flex:1;min-width:0}
+h2{font-size:21px;margin:0 0 4px} h3{font-size:15px;margin:0 0 8px}
+.lede{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 14px}
+.card.done{border-color:#bcd6c5} .card.locked{opacity:.6}
+.grp{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+ font-weight:600;margin:24px 0 10px}
+label{display:block;margin:0 0 14px}
+label .q{display:block;margin-bottom:5px;font-size:14.5px}
+label .hint{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+input[type=text],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);
+ border-radius:6px;font:inherit;background:#fff}
+textarea{min-height:62px;resize:vertical}
+.req{color:var(--flag)}
+.check{display:flex;gap:9px;align-items:flex-start;margin:0 0 9px;font-size:14.5px}
+.check input{margin-top:3px;flex:none}
+.chip{display:inline-block;padding:2px 9px;border-radius:11px;font-size:12px;font-weight:600}
+.c-ok{color:var(--ok);background:var(--ok-bg)} .c-flag{color:var(--flag);background:var(--flag-bg)}
+.c-wait{color:var(--wait);background:var(--wait-bg)} .c-acc{color:var(--accent);background:var(--accent-bg)}
+.c-off{color:var(--muted);background:#f1f2f5}
+button.act{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:9px 15px;
+ font:inherit;font-size:14px;cursor:pointer}
+button.act:disabled{background:#c3c8d1;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+ padding:8px 13px;font:inherit;font-size:13.5px;cursor:pointer}
+button.ghost.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input[type=text]{flex:1;min-width:220px}
+.small{font-size:13px;color:var(--muted)}
+ol.steps{margin:6px 0 12px;padding-left:20px} ol.steps li{margin:0 0 5px}
+.verdict{display:flex;gap:9px;align-items:baseline;margin:0 0 6px;font-size:14px}
+.verdict .d{color:var(--muted);font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ padding:0 8px 7px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child,th:first-child{padding-left:0}
+pre.log{background:#12141a;color:#d6dae2;border-radius:7px;padding:12px 14px;font-size:12.5px;
+ overflow:auto;max-height:230px;margin:12px 0 0;white-space:pre-wrap}
+.warn{background:var(--wait-bg);border:1px solid #e8d9ae;border-radius:8px;padding:12px 15px;
+ margin:0 0 14px;font-size:14px}
+.err{background:var(--flag-bg);border:1px solid #edc7ba;border-radius:8px;padding:12px 15px;
+ margin:0 0 14px;font-size:14px;color:var(--flag)}
+fieldset{border:1px solid var(--line);border-radius:7px;padding:12px 14px;margin:0 0 12px}
+legend{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 5px}
+iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:5px 14px;font-size:14px;margin:0 0 6px}
+.kv div:nth-child(odd){color:var(--muted)}
+</style></head>
+<body>
+<header>
+  <h1 id="hLabel">Audit engine</h1>
+  <span class="chip c-off" id="hStage"></span>
+  <span class="sp"></span>
+  <span class="small" id="hSaved"></span>
+</header>
+<div class="wrap">
+  <nav class="rail"><ol id="rail"></ol></nav>
+  <div class="body" id="body"></div>
+</div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+let D = null, CUR = null, POLL = null;
+
+async function api(path, body) {
+  const r = await fetch(path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(TOKEN), {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", "X-Audit-Token": TOKEN },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+async function act(action, extra) {
+  flash("saving...");
+  try {
+    const j = await api("/api/action", Object.assign({ action }, extra || {}));
+    D = j; flash("saved"); render();
+    if (j.job) watch(j.job);
+    return j;
+  } catch (e) { flash(""); showErr(e.message); throw e; }
+}
+function flash(t) { document.getElementById("hSaved").textContent = t; }
+let ERR = null;
+function showErr(m) { ERR = m; render(); }
+
+async function watch(jobId) {
+  clearInterval(POLL);
+  POLL = setInterval(async () => {
+    const job = await api("/api/job?id=" + jobId);
+    JOB = job;
+    if (job.status !== "running") { clearInterval(POLL); D = await api("/api/state"); }
+    render();
+  }, 900);
+}
+let JOB = null;
+
+const el = (t, a, k) => {
+  const n = document.createElement(t);
+  Object.keys(a || {}).forEach(x => {
+    if (a[x] === null || a[x] === undefined) return;
+    if (x === "text") n.textContent = a[x];
+    else if (x === "html") n.innerHTML = a[x];
+    else if (x.startsWith("on")) n.addEventListener(x.slice(2), a[x]);
+    else n.setAttribute(x, a[x]);
+  });
+  (k || []).forEach(c => c && n.appendChild(c));
+  return n;
+};
+
+/* ------------------------------------------------------------------ intake */
+const INTAKE = [
+  { grp: "Engagement", qs: [
+    { id: "label", q: "Engagement label", type: "text", req: true },
+    { id: "site", q: "Site URL", type: "text", req: true, hint: "The crawl starts here" },
+    { id: "regions", q: "Regions to capture", type: "checks", req: true,
+      opts: ["US", "EU", "CA", "UK", "AU"],
+      hint: "Each one needs a real exit point when its captures run" }]},
+  { grp: "Business context", qs: [
+    { id: "business_model", q: "Primary business model", type: "select", req: true,
+      opts: ["ecommerce", "lead generation", "content", "subscription", "marketplace", "other"] },
+    { id: "checkout_platform", q: "Checkout platform", type: "text",
+      when: s => s.business_model === "ecommerce" },
+    { id: "primary_conversions", q: "Conversions that matter", type: "textarea", req: true },
+    { id: "kpis", q: "Business KPIs these feed", type: "textarea" },
+    { id: "paid_media", q: "Is paid media running?", type: "select", req: true, opts: ["yes", "no"] },
+    { id: "paid_platforms", q: "Which platforms", type: "text", when: s => s.paid_media === "yes" },
+    { id: "attribution_use", q: "How is attribution used to make decisions?", type: "textarea",
+      when: s => s.paid_media === "yes" },
+    { id: "known_concerns", q: "Known data quality concerns", type: "textarea" },
+    { id: "upcoming_changes", q: "Planned redesigns, migrations or launches", type: "textarea" }]},
+  { grp: "Consent intent", qs: [
+    { id: "consent_intent_us", q: "Intended behaviour before a choice, US", type: "select", req: true,
+      opts: ["opt-out (track until refused)", "opt-in (hold until accepted)", "no gating", "unsure"],
+      when: s => (s.regions || []).includes("US") },
+    { id: "consent_intent_eu", q: "Intended behaviour before a choice, EU", type: "select", req: true,
+      opts: ["opt-in (hold until accepted)", "opt-out (track until refused)", "no gating", "unsure"],
+      when: s => (s.regions || []).includes("EU") },
+    { id: "consent_intent_ca", q: "Intended behaviour before a choice, CA", type: "select", req: true,
+      opts: ["opt-out (track until refused)", "opt-in (hold until accepted)", "no gating", "unsure"],
+      when: s => (s.regions || []).includes("CA") },
+    { id: "cmp_vendor", q: "Consent platform in use", type: "text" },
+    { id: "expected_gated", q: "Which tools are meant to wait for a choice?", type: "textarea",
+      req: true, hint: "The intent side of every comparison. Name them, or say unsure." },
+    { id: "owner_consent", q: "Who owns consent?", type: "text", req: true }]},
+  { grp: "Operating context", qs: [
+    { id: "owner_analytics", q: "Who owns analytics?", type: "text", req: true },
+    { id: "owner_tags", q: "Who owns tag management?", type: "text", req: true },
+    { id: "owner_site", q: "Who owns the website or application?", type: "text", req: true },
+    { id: "owner_warehouse", q: "Who owns the warehouse?", type: "text" },
+    { id: "agencies", q: "Which agencies or vendors can change measurement?", type: "textarea" },
+    { id: "qa_process", q: "Current QA and release process", type: "textarea" },
+    { id: "docs_location", q: "Where do tracking plans and documentation live?", type: "text" }]},
+  { grp: "Inputs available", qs: [
+    { id: "have", q: "Which of these exist for this engagement?", type: "checks",
+      hint: "Everything left unticked becomes a Not assessed row later. Come back and tick them as they arrive.",
+      opts: ["cmp_config", "tag_manager_export", "measurement_plan", "platform_specs",
+             "orders_csv", "platform_report_csv", "utm_taxonomy", "ga4_csv", "campaign_link_crawl"] },
+    { id: "test_payment", q: "Is a test payment method available?", type: "select",
+      opts: ["yes", "no"], hint: "Without one the purchase route is a manual run" }]},
+];
+const answers = () => (D.state.intake || {});
+const visible = () => INTAKE.flatMap(g => g.qs).filter(q => !q.when || q.when(answers()));
+
+function intakeField(q) {
+  const a = answers();
+  const wrap = el("label", {});
+  wrap.appendChild(el("span", { class: "q", html: q.q + (q.req ? ' <span class="req">*</span>' : "") }));
+  if (q.hint) wrap.appendChild(el("span", { class: "hint", text: q.hint }));
+  const set = v => { const next = Object.assign({}, a); next[q.id] = v; act("save_intake", { answers: next }); };
+  if (q.type === "select") {
+    const s = el("select", { "data-q": q.id, onchange: e => set(e.target.value) });
+    s.appendChild(el("option", { value: "", text: "..." }));
+    q.opts.forEach(o => s.appendChild(el("option", { value: o, text: o, selected: a[q.id] === o ? "" : null })));
+    wrap.appendChild(s);
+  } else if (q.type === "checks") {
+    const cur = a[q.id] || [];
+    q.opts.forEach(o => wrap.appendChild(el("span", { class: "check" }, [
+      el("input", { type: "checkbox", "data-q": q.id, "data-opt": o, checked: cur.includes(o) ? "" : null,
+        onchange: e => { const n = (a[q.id] || []).slice(); const i = n.indexOf(o);
+          if (e.target.checked && i < 0) n.push(o); if (!e.target.checked && i >= 0) n.splice(i, 1); set(n); } }),
+      el("span", { text: o })])));
+  } else if (q.type === "textarea") {
+    wrap.appendChild(el("textarea", { "data-q": q.id, onchange: e => set(e.target.value), text: a[q.id] || "" }));
+  } else {
+    const i = el("input", { type: "text", "data-q": q.id, onchange: e => set(e.target.value) });
+    i.value = a[q.id] || ""; wrap.appendChild(i);
+  }
+  return wrap;
+}
+
+function stageIntake(b) {
+  const req = visible().filter(q => q.req), done = req.filter(q => {
+    const v = answers()[q.id]; return Array.isArray(v) ? v.length : (v || "").toString().trim(); });
+  b.appendChild(el("p", { class: "small", text: done.length + " of " + req.length + " required answers" }));
+  INTAKE.forEach(g => {
+    const qs = g.qs.filter(q => !q.when || q.when(answers()));
+    if (!qs.length) return;
+    b.appendChild(el("div", { class: "grp", text: g.grp }));
+    const c = el("div", { class: "card" });
+    qs.forEach(q => c.appendChild(intakeField(q)));
+    b.appendChild(c);
+  });
+}
+
+/* --------------------------------------------------------------- discovery */
+function stageDiscovery(b) {
+  const d = D.discovery, st = D.state.discovery;
+  const c = el("div", { class: "card" });
+  c.appendChild(el("h3", { text: "Crawl the public site" }));
+  c.appendChild(el("p", { class: "small", text: "Reads the served pages, the sitemap and robots. "
+    + "Nothing a tag manager injects at runtime is visible here, so the inventory stays partial "
+    + "until captures land." }));
+  c.appendChild(el("div", { class: "row" }, [
+    el("button", { class: "act", text: d ? "Crawl again" : "Run the crawl",
+      disabled: st.status === "running" ? "" : null,
+      onclick: () => act("run_discovery", {}) }),
+    el("span", { class: "small", text: answers().site || "no site URL yet" })]));
+  if (st.error) c.appendChild(el("div", { class: "err", text: st.error }));
+  b.appendChild(c);
+  if (JOB && JOB.kind === "discovery") b.appendChild(jobCard());
+  if (!d) return;
+
+  const fp = d.fingerprint || {};
+  const f = el("div", { class: "card" }, [el("h3", { text: "What the crawl found" })]);
+  const kv = el("div", { class: "kv" });
+  [["Platform", fp.platform_name || "not matched"],
+   ["Tag managers", (fp.tag_managers || []).map(t => t.name).join(", ") || "none"],
+   ["Consent platform", fp.cmp || "none detected"],
+   ["Site type", fp.site_type || ""],
+   ["Pages proposed", String((d.page_set || []).length)],
+   ["Consent controls", String((d.consent_controls || []).length)],
+   ["Routes proposed", String((d.proposed_routes || []).length)]].forEach(([k, v]) => {
+     kv.appendChild(el("div", { text: k })); kv.appendChild(el("div", { text: v })); });
+  f.appendChild(kv);
+  b.appendChild(f);
+
+  const ps = el("div", { class: "card" }, [el("h3", { text: "Proposed page set" }),
+    el("p", { class: "small", text: "Confirm these are the right pages before any capture runs." })]);
+  const t = el("table", {}, [el("thead", {}, [el("tr", {}, [
+    el("th", { text: "Role" }), el("th", { text: "URL" }), el("th", { text: "Found via" })])])]);
+  const tb = el("tbody", {});
+  (d.page_set || []).forEach(p => tb.appendChild(el("tr", {}, [
+    el("td", { text: p.role }), el("td", { text: p.url }),
+    el("td", { text: (p.sources || []).join("+") + (p.robots_disallowed ? " (robots: capture by hand)" : "") })])));
+  t.appendChild(tb); ps.appendChild(t);
+  (d.page_set_gaps || []).forEach(g => ps.appendChild(el("div", { class: "warn",
+    text: g.role + ": no candidate found. " + g.unlocks })));
+  b.appendChild(ps);
+
+  const cc = el("div", { class: "card" }, [el("h3", { text: "Consent controls" })]);
+  if ((d.consent_controls || []).length) {
+    (d.consent_controls || []).forEach(x => cc.appendChild(el("p", { class: "small",
+      text: x.id + "  " + x.scope + "  " + JSON.stringify(x.text) })));
+  } else {
+    cc.appendChild(el("div", { class: "warn", text: "None visible in the page source. Most consent "
+      + "platforms draw the banner at runtime, so the controls get enumerated on your first "
+      + "manual run and the choice routes stay manual until then." }));
+  }
+  b.appendChild(cc);
+
+  b.appendChild(el("div", { class: "card" }, [
+    el("div", { class: "row" }, [
+      el("button", { class: "act", text: st.confirmed ? "Confirmed" : "Confirm and continue",
+        disabled: st.confirmed ? "" : null, onclick: () => act("confirm_discovery", {}) }),
+      el("span", { class: "small", text: "This is the human gate on the page set." })])]));
+}
+
+/* ---------------------------------------------------------------- captures */
+function stageCapture(b) {
+  const regions = answers().regions || [];
+  const ex = D.state.exit_region;
+  if (!regions.length) { b.appendChild(el("div", { class: "warn", text: "No regions chosen in intake." })); return; }
+
+  regions.forEach(region => {
+    b.appendChild(el("div", { class: "grp", text: region }));
+    const active = (ex.current || "") === region;
+    const rc = el("div", { class: "card" + (active ? " done" : "") });
+    rc.appendChild(el("h3", { text: "Exit point for " + region }));
+    rc.appendChild(el("p", { class: "small", text: active
+      ? "Confirmed by " + ex.confirmed_by + " on " + (ex.confirmed_at || "").slice(0, 16).replace("T", " ")
+      : "Switch your VPN or exit point to " + region + " now, check it, then confirm. "
+        + "A capture taken from the wrong region is worse than no capture, so nothing for "
+        + region + " will run until this says " + region + "." }));
+    if (!active) {
+      const who = el("input", { type: "text", placeholder: "Your name", id: "exitBy" });
+      rc.appendChild(el("div", { class: "row" }, [who,
+        el("button", { class: "act", text: "I am exiting from " + region,
+          onclick: () => act("confirm_region", { region, by: document.getElementById("exitBy").value }) })]));
+    }
+    b.appendChild(rc);
+    (D.routes || []).filter(r => r.region === region).forEach(r => b.appendChild(routeCard(r, active)));
+  });
+}
+
+function routeCard(r, regionActive) {
+  const caps = D.state.captures.filter(c => c.route_id === r.id);
+  const c = el("div", { class: "card" + (caps.length ? " done" : "") });
+  c.appendChild(el("div", { class: "row" }, [
+    el("h3", { text: r.id, style: "flex:1" }),
+    el("span", { class: "chip " + (caps.length ? "c-ok" : "c-wait"),
+      text: caps.length ? caps.length + " captured" : "not run" }),
+    el("span", { class: "chip " + (r.auto ? "c-acc" : "c-off"), text: r.auto ? "engine can run" : "by hand" })]));
+  c.appendChild(el("p", { class: "small", text: r.description || "" }));
+  if (!r.auto) c.appendChild(el("div", { class: "warn", text: r.why }));
+  if ((r.requires || []).length) c.appendChild(el("div", { class: "warn", text: "Requires: " + r.requires.join(", ") }));
+
+  const body = el("div", { style: "display:none" });
+  const toggle = el("button", { class: "ghost", text: "Show the steps",
+    onclick: () => { const on = body.style.display === "none";
+      body.style.display = on ? "block" : "none"; toggle.textContent = on ? "Hide the steps" : "Show the steps"; } });
+
+  const g = el("fieldset", {}, [el("legend", { text: "Before you start" })]);
+  (r.steps.gates || []).forEach(x => g.appendChild(el("p", { class: "small", text: "- " + x })));
+  body.appendChild(g);
+  const a = el("fieldset", {}, [el("legend", { text: "Run" })]);
+  const ol = el("ol", { class: "steps" });
+  (r.steps.actions || []).forEach(x => ol.appendChild(el("li", { text: x })));
+  a.appendChild(ol);
+  if (r.control_text) a.appendChild(el("p", { class: "small", text: "The control is " + JSON.stringify(r.control_text) }));
+  body.appendChild(a);
+  const v = el("fieldset", {}, [el("legend", { text: "Verify before export" })]);
+  (r.steps.verify || []).forEach(x => v.appendChild(el("p", { class: "small", text: "- " + x })));
+  v.appendChild(el("p", { class: "small", text: "Export as " + r.steps.export_as }));
+  body.appendChild(v);
+
+  const controls = el("div", { class: "row", style: "margin-top:12px" }, [toggle]);
+  if (r.auto) controls.appendChild(el("button", { class: "act", text: "Run it here",
+    disabled: regionActive ? null : "", "data-run": r.id,
+    onclick: () => act("run_capture", { route_id: r.id }) }));
+  const up = el("input", { type: "file", accept: ".har", hidden: "", id: "up_" + r.id,
+    onchange: e => uploadHar(e.target, r) });
+  controls.appendChild(up);
+  controls.appendChild(el("button", { class: "ghost", text: "Upload a capture I ran",
+    onclick: () => up.click() }));
+  if (!regionActive) controls.appendChild(el("span", { class: "small",
+    text: "confirm the " + r.region + " exit point first" }));
+  c.appendChild(controls);
+  c.appendChild(body);
+  if (JOB && JOB.kind === "capture:" + r.id) c.appendChild(jobCard());
+  caps.forEach(cap => c.appendChild(el("p", { class: "small",
+    text: cap.har + "  " + cap.verdicts.filter(x => !x.ok).length + " flagged  (" + cap.source + ")" })));
+  return c;
+}
+
+function uploadHar(input, route) {
+  const f = input.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { act("upload_capture", { name: f.name, content: rd.result, route_id: route.id }); };
+  rd.readAsText(f); input.value = "";
+}
+
+/* ---------------------------------------------------------------- evidence */
+function stageEvidence(b) {
+  const caps = D.state.captures, lock = D.state.lock;
+  if (!caps.length) { b.appendChild(el("div", { class: "warn", text: "No captures yet." })); return; }
+  caps.forEach(cap => {
+    const flags = cap.verdicts.filter(v => !v.ok).length;
+    const c = el("div", { class: "card" + (cap.approved ? " done" : "") });
+    c.appendChild(el("div", { class: "row" }, [
+      el("h3", { text: cap.har, style: "flex:1" }),
+      el("span", { class: "chip " + (flags ? "c-flag" : "c-ok"), text: flags ? flags + " flagged" : "all checks pass" }),
+      el("span", { class: "chip c-off", text: cap.source })]));
+    cap.verdicts.forEach(v => c.appendChild(el("div", { class: "verdict" }, [
+      el("span", { class: "chip " + (v.ok ? "c-ok" : "c-flag"), text: v.ok ? "ok" : "flag" }),
+      el("span", { text: v.id }), el("span", { class: "d", text: v.detail })])));
+    c.appendChild(el("span", { class: "check", style: "margin-top:12px" }, [
+      el("input", { type: "checkbox", "data-approve": cap.har, checked: cap.approved ? "" : null,
+        disabled: lock.locked ? "" : null,
+        onchange: e => act("approve_capture", { har: cap.har, approved: e.target.checked }) }),
+      el("span", { text: "I have reviewed this capture and approve it as evidence" })]));
+    b.appendChild(c);
+  });
+  const approved = caps.filter(c => c.approved).length;
+  const p = el("div", { class: "card" + (lock.locked ? " done" : "") });
+  if (lock.locked) {
+    p.appendChild(el("h3", { text: "Evidence locked" }));
+    p.appendChild(el("p", { class: "small", text: "Locked by " + lock.by + " on " + lock.at }));
+    p.appendChild(el("button", { class: "ghost", text: "Unlock and reopen",
+      onclick: () => { if (confirm("Unlocking discards the analysis built on this set. Continue?"))
+        act("unlock", {}); } }));
+  } else {
+    p.appendChild(el("h3", { text: "Lock the evidence set" }));
+    p.appendChild(el("p", { class: "small", text: approved + " of " + caps.length + " approved. "
+      + "Analysis runs on locked evidence only." }));
+    const who = el("input", { type: "text", placeholder: "Your name", id: "lockBy" });
+    p.appendChild(el("div", { class: "row" }, [who,
+      el("button", { class: "act", text: "Lock evidence set", "data-testid": "lock",
+        disabled: approved === caps.length ? null : "",
+        onclick: () => act("lock", { by: document.getElementById("lockBy").value }) })]));
+  }
+  b.appendChild(p);
+}
+
+/* ---------------------------------------------------------------- analysis */
+function stageAnalysis(b) {
+  const ds = D.state.dataset;
+  const c = el("div", { class: "card" });
+  c.appendChild(el("h3", { text: "Run the analysis" }));
+  c.appendChild(el("p", { class: "small", text: "Parses every locked capture, builds the coverage "
+    + "matrix and proposes candidate findings. Nothing here reaches a client." }));
+  c.appendChild(el("button", { class: "act", text: ds ? "Run again" : "Run analysis",
+    "data-testid": "analyse", onclick: () => act("run_analysis", {}) }));
+  b.appendChild(c);
+  if (JOB && JOB.kind === "analysis") b.appendChild(jobCard());
+  if (!ds) return;
+  const t = el("table", {}, [el("thead", {}, [el("tr", {}, [
+    el("th", { text: "Module" }), el("th", { text: "Coverage" }), el("th", { text: "Status" }),
+    el("th", { text: "What would complete it" })])])]);
+  const tb = el("tbody", {});
+  ds.modules.forEach(m => tb.appendChild(el("tr", {}, [
+    el("td", { text: m.name }), el("td", { text: m.coverage }),
+    el("td", {}, [el("span", { class: "chip " + chipFor(m.status), text: m.status })]),
+    el("td", { class: "small", text: m.unlocks_text || "" })])));
+  t.appendChild(tb);
+  b.appendChild(el("div", { class: "card" }, [el("h3", { text: "Coverage" }), t]));
+}
+const chipFor = s => s === "Issue" ? "c-flag" : s === "Working" ? "c-ok"
+  : s === "Limitation" ? "c-wait" : "c-off";
+
+/* ---------------------------------------------------------------- findings */
+function stageFindings(b) {
+  const fs = D.findings || [];
+  if (!fs.length) { b.appendChild(el("div", { class: "warn", text: "No candidate findings." })); return; }
+  b.appendChild(el("p", { class: "small", text: "Every one needs a decision. Nothing renders until "
+    + "they all have one." }));
+  fs.forEach(f => {
+    const dec = (D.state.decisions[f.id] || {});
+    const cur = dec.decision || "pending";
+    const c = el("div", { class: "card" + (cur !== "pending" ? " done" : "") });
+    c.appendChild(el("div", { class: "row" }, [
+      el("span", { class: "chip c-off", text: f.module_name, style: "flex:none" }),
+      el("span", { class: "chip " + chipFor(f.status), text: f.status }),
+      el("span", { class: "chip " + (cur === "pending" ? "c-wait" : "c-ok"), text: cur })]));
+    const g = (k) => (dec.client || {})[k] || f[k];
+    c.appendChild(el("h3", { text: g("headline"), style: "margin-top:10px" }));
+    c.appendChild(el("p", { text: g("what_happens") }));
+    c.appendChild(el("p", { class: "small", text: "Fix. " + g("fix") }));
+    const row = el("div", { class: "row", style: "margin-top:12px" });
+    ["accept", "downgrade", "kill"].forEach(d => row.appendChild(el("button", {
+      class: "ghost" + (cur === d ? " on" : ""), text: d[0].toUpperCase() + d.slice(1),
+      "data-decide": f.id + ":" + d,
+      onclick: () => act("decide", { id: f.id, decision: d, client: dec.client || {} }) })));
+    const ed = el("div", { style: "display:none;margin-top:12px" });
+    row.appendChild(el("button", { class: "ghost" + (cur === "reword" ? " on" : ""), text: "Reword",
+      onclick: () => { ed.style.display = ed.style.display === "none" ? "block" : "none"; } }));
+    c.appendChild(row);
+    ["headline", "what_happens", "fix"].forEach(k => {
+      const l = el("label", {}, [el("span", { class: "q", text: k.replace("_", " ") })]);
+      const i = el("textarea", { "data-edit": f.id + ":" + k });
+      i.value = g(k); l.appendChild(i); ed.appendChild(l);
+    });
+    ed.appendChild(el("button", { class: "act", text: "Save wording",
+      onclick: () => {
+        const client = {};
+        ["headline", "what_happens", "fix"].forEach(k => {
+          client[k] = ed.querySelector('[data-edit="' + f.id + ":" + k + '"]').value; });
+        act("decide", { id: f.id, decision: "reword", client });
+      }}));
+    c.appendChild(ed);
+    b.appendChild(c);
+  });
+}
+
+/* ----------------------------------------------------------------- deliver */
+function stageDeliver(b) {
+  const c = el("div", { class: "card" });
+  c.appendChild(el("h3", { text: "Sign off and render" }));
+  c.appendChild(el("p", { class: "small", text: "Your name goes on the page. The renderer refuses "
+    + "any wording that reads as a legal claim, a superlative, or a reference to how the work was done." }));
+  const who = el("input", { type: "text", placeholder: "Your name", id: "signBy" });
+  c.appendChild(el("div", { class: "row" }, [who,
+    el("button", { class: "act", text: "Sign off and render", "data-testid": "deliver",
+      onclick: () => act("deliver", { by: document.getElementById("signBy").value }) })]));
+  b.appendChild(c);
+  if (D.has_teaser) {
+    b.appendChild(el("div", { class: "card" }, [
+      el("h3", { text: "Scorecard" }),
+      el("div", { class: "row" }, [
+        el("a", { class: "ghost", href: "/api/file?name=teaser.html&t=" + encodeURIComponent(TOKEN),
+                  text: "Download", download: "teaser.html",
+                  style: "text-decoration:none;display:inline-block" })]),
+      el("iframe", { src: "/api/file?name=teaser.html&t=" + encodeURIComponent(TOKEN) })]));
+  }
+}
+
+/* -------------------------------------------------------------------- shell */
+function jobCard() {
+  const c = el("div", { class: "card" });
+  c.appendChild(el("div", { class: "row" }, [
+    el("span", { class: "chip " + (JOB.status === "failed" ? "c-flag" : JOB.status === "done" ? "c-ok" : "c-wait"),
+                 text: JOB.status })]));
+  if (JOB.error) c.appendChild(el("div", { class: "err", text: JOB.error }));
+  c.appendChild(el("pre", { class: "log", text: (JOB.log || []).join("\n") || "working..." }));
+  return c;
+}
+
+const RENDERERS = { intake: stageIntake, discovery: stageDiscovery, capture: stageCapture,
+                    evidence: stageEvidence, analysis: stageAnalysis, findings: stageFindings,
+                    deliver: stageDeliver };
+
+function render() {
+  const rail = document.getElementById("rail"); rail.innerHTML = "";
+  D.stages.forEach((s, i) => {
+    const st = D.stage_status[s.id];
+    const b = el("button", { class: (CUR === s.id ? "on " : "") + (st === "locked" ? "locked" : ""),
+      "data-stage": s.id,
+      onclick: () => { if (st !== "locked") { CUR = s.id; ERR = null; render(); } } }, [
+      el("span", { class: "num", text: String(i + 1) }),
+      el("span", { class: "nm", text: s.name }),
+      el("span", { class: "dot " + (st === "done" ? "done" : st === "locked" ? "" : "ready") })]);
+    rail.appendChild(el("li", {}, [b]));
+  });
+  const stage = D.stages.find(s => s.id === CUR) || D.stages[0];
+  CUR = stage.id;
+  document.getElementById("hLabel").textContent = D.state.label;
+  document.getElementById("hStage").textContent = stage.name;
+  const b = document.getElementById("body"); b.innerHTML = "";
+  b.appendChild(el("h2", { text: stage.name }));
+  b.appendChild(el("p", { class: "lede", text: stage.blurb }));
+  if (ERR) b.appendChild(el("div", { class: "err", text: ERR }));
+  if (D.stage_status[stage.id] === "locked")
+    b.appendChild(el("div", { class: "warn", text: "Finish the earlier stages first." }));
+  RENDERERS[stage.id](b);
+}
+
+function firstOpen() {
+  const order = D.stages.map(s => s.id);
+  return order.find(id => D.stage_status[id] === "ready") || order[0];
+}
+(async () => {
+  D = await api("/api/state");
+  CUR = firstOpen();
+  render();
+})();
+</script>
+</body></html>

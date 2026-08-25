@@ -70,7 +70,23 @@ Capture driver rules (capture.py, agent-driven backfill):
   silently change the exit region.
 - playwright is the one dependency in the repo, and only this module needs it.
 
-Runbook app rules (item 4):
+Workflow server rules (audit.py + app.html):
+- audit.py is the spine. Every stage runs through it, and every gate is enforced
+  server-side, not by the UI hiding a button: analysis refuses unlocked evidence,
+  deliver refuses while any finding has no decision, capture refuses a region the
+  machine is not exiting from. The UI gating is a convenience on top.
+- Local only: binds 127.0.0.1, mints a token at startup, checks the token, the
+  Host header and Origin on every API call. Another page in the operator's
+  browser must never be able to drive an engagement.
+- Actions run under the engagement lock and some re-enter it, so it is an RLock.
+- Parsing happens server-side through audit_engine, so there is one source of
+  truth. Do not reintroduce a second parser in JavaScript.
+- Engagement state is a file, not browser storage. It survives a restart and it
+  is the thing an operator would hand over.
+- Manual work is a stage with its own state, not a warning label. Exit-region
+  confirmation records who attested and when, because nothing else can verify it.
+
+Runbook app rules (superseded, kept for the capture rules):
 - Single file, opened from disk. No server, no network, no dependencies. Captures
   are read in the operator's browser and never leave the machine.
 - The JS does detection and validation verdicts only. Findings, classification
